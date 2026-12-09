@@ -1,7 +1,7 @@
 {
   "name": "prompterbar",
   "productName": "PrompterBar",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
   "main": "out/main/index.js",
   "license": "MIT",
@@ -62,7 +62,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "PrompterBar-Setup.${ext}"
+      "artifactName": "PrompterBar-Setup.${ext}",
+      "perMachine": true
     },
     "asarUnpack": [
       "node_modules/koffi/**"
