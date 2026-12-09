@@ -4,7 +4,14 @@
 
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
-## Features (v0.6)
+![PrompterBar sitting under the webcam during a video call](docs/screenshots/hero.png)
+
+<p>
+  <img src="docs/screenshots/editor.png" width="49%" alt="Script editor with English and Arabic, Voice mode" />
+  <img src="docs/screenshots/ai.png" width="49%" alt="AI scripts: translate into Gulf Arabic" />
+</p>
+
+## Features
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
