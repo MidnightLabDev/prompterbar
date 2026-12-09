@@ -4,7 +4,7 @@
 
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
-![PrompterBar sitting under the webcam during a video call](docs/screenshots/hero.png)
+![PrompterBar sitting under the webcam during a video call](docs/screenshots/call.jpg)
 
 <p>
   <img src="docs/screenshots/editor.png" width="49%" alt="Script editor with English and Arabic, Voice mode" />
