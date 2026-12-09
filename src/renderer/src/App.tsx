@@ -5,6 +5,10 @@ import { languagesFor, startListening, VoiceHandle } from './voice'
 import { listMics, MicMeter, startMeter } from './mic'
 import { loadScripts, newId, readScriptFile, saveScripts, Script, titleOf } from './scripts'
 import AiPanel from './AiPanel'
+import RecapsView from './RecapsView'
+import { clock, startRecording, stopRecording, useElapsed, useRecording } from './recorder'
+import { transcribe } from './transcriber'
+import type { WhisperInfo } from './env'
 
 type Mode = 'edit' | 'prompt'
 
@@ -21,6 +25,11 @@ export default function App() {
   const [count, setCount] = useState(0) // countdown number on screen
   const [error, setError] = useState('')
   const [showAi, setShowAi] = useState(false)
+  const [tab, setTab] = useState<'script' | 'recaps'>('script')
+  const [recapOpen, setRecapOpen] = useState<string | null>(null)
+  const [whisper, setWhisper] = useState<WhisperInfo | null>(null)
+  const recording = useRecording()
+  const elapsed = useElapsed(recording)
 
   const scroller = useRef<HTMLDivElement>(null)
   const offset = useRef(0) // how far the script has scrolled, in px
@@ -333,6 +342,42 @@ export default function App() {
     update({ scrollMode: order[(order.indexOf(sRef.current.scrollMode) + 1) % order.length] })
   }
 
+  // ---------- Call recording ----------
+  const refreshWhisper = () => window.bar?.recaps?.info().then(setWhisper).catch(() => {})
+  useEffect(() => {
+    refreshWhisper()
+  }, [])
+  const recBusy = useRef(false)
+  const toggleRecord = async () => {
+    if (recBusy.current) return
+    recBusy.current = true
+    try {
+      if (recording) {
+        const id = await stopRecording()
+        if (!id) return
+        setPlaying(false)
+        cancelCountdown()
+        setMode('edit')
+        setTab('recaps')
+        setRecapOpen(id)
+        // Transcribe straight away when everything it needs is already on this computer.
+        const info = await window.bar.recaps.info()
+        setWhisper(info)
+        const model = sRef.current.recapModel || info.defaultModel
+        if (info.supported && info.engine?.downloaded && info.models.find((m) => m.id === model)?.downloaded) transcribe(id, model, sRef.current.recapLang)
+      } else {
+        await startRecording(sRef.current.micId, sRef.current.recapCallAudio)
+        setError('')
+      }
+    } catch (e: any) {
+      setError(`Recording: ${e?.message ?? e}`)
+    } finally {
+      recBusy.current = false
+    }
+  }
+  const toggleRecordRef = useRef(toggleRecord)
+  toggleRecordRef.current = toggleRecord
+
   // Global keyboard shortcuts come from the main process.
   const shortcutRef = useRef<(a: string) => void>(() => {})
   shortcutRef.current = (action: string) => {
@@ -343,6 +388,7 @@ export default function App() {
     if (action === 'toggle-voice') cycleMode()
     if (action === 'next-mark') jumpRef.current(1)
     if (action === 'prev-mark') jumpRef.current(-1)
+    if (action === 'toggle-record') toggleRecordRef.current()
     if (action === 'toggle-edit') {
       setPlaying(false)
       cancelCountdown()
@@ -351,6 +397,8 @@ export default function App() {
   }
   useEffect(() => {
     window.bar?.onShortcut((action) => shortcutRef.current(action))
+    // The record shortcut is run as a "user gesture", so it can ask for the call audio.
+    ;(window as any).__barShortcut = (action: string) => shortcutRef.current(action)
   }, [])
 
   // Mouse wheel nudges the script while prompting.
@@ -369,7 +417,14 @@ export default function App() {
         <div className="titlebar">
           <span className="brand">PrompterBar</span>
           {version && <span className="ver">v{version}</span>}
+          <div className="segmented tabs">
+            <button className={tab === 'script' ? 'on' : ''} onClick={() => setTab('script')}>Script</button>
+            <button className={tab === 'recaps' ? 'on' : ''} onClick={() => setTab('recaps')}>Recaps</button>
+          </div>
           <div className="spacer" />
+          {recording && (
+            <button className="rec-pill" onClick={toggleRecord} title="Recording. Click or press Ctrl+Alt+C to stop.">● {clock(elapsed)}</button>
+          )}
           {updateReady && (
             <button className="ghost update" onClick={() => window.bar?.installUpdate()} title="Restart PrompterBar to finish updating">
               Update to v{updateReady} ↻
@@ -379,6 +434,20 @@ export default function App() {
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>
 
+        {tab === 'recaps' ? (
+          <RecapsView
+            s={s}
+            update={update}
+            mics={mics}
+            recording={recording}
+            onToggleRecord={toggleRecord}
+            openId={recapOpen}
+            setOpenId={setRecapOpen}
+            info={whisper}
+            refreshInfo={refreshWhisper}
+          />
+        ) : (
+          <>
         <div className="controls library">
           <select className="grow" value={s.currentId} onChange={(e) => pickScript(e.target.value)} title="Your saved scripts">
             {library.map((x) => (
@@ -493,9 +562,13 @@ export default function App() {
           <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
         </div>
 
-        {showAi && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
+          </>
+        )}
+        {tab === 'recaps' && error && <div className="error" onClick={() => setError('')}>{error}</div>}
 
-        <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+H hide</div>
+        {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
+
+        {tab === 'script' && <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+H hide</div>}
       </div>
     )
   }
@@ -526,6 +599,7 @@ export default function App() {
           <div className="pad" />
         </div>
       </div>
+      {recording && <div className="rec-dot" title="Recording this call. Ctrl+Alt+C to stop.">● REC {clock(elapsed)}</div>}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
       {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
       {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}

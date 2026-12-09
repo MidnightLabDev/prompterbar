@@ -25,6 +25,27 @@ contextBridge.exposeInMainWorld('bar', {
   onModelProgress: (cb: (pct: number) => void) => {
     ipcRenderer.on('model-progress', (_e, pct: number) => cb(pct))
   },
+  platform: process.platform,
+  recaps: {
+    list: (q: string) => ipcRenderer.invoke('recaps-list', q),
+    get: (id: string) => ipcRenderer.invoke('recap-get', id),
+    update: (id: string, patch: any) => ipcRenderer.invoke('recap-update', id, patch),
+    remove: (id: string) => ipcRenderer.invoke('recap-delete', id),
+    start: (channels: number) => ipcRenderer.invoke('rec-start', channels),
+    chunk: (pcm: ArrayBuffer) => ipcRenderer.send('rec-chunk', pcm),
+    stop: () => ipcRenderer.invoke('rec-stop'),
+    info: () => ipcRenderer.invoke('whisper-info'),
+    transcribe: (id: string, opts: any) => ipcRenderer.invoke('recap-transcribe', id, opts),
+    cancel: () => ipcRenderer.send('recap-cancel'),
+    onProgress: (cb: (m: any) => void) => {
+      ipcRenderer.removeAllListeners('recap-progress')
+      ipcRenderer.on('recap-progress', (_e, m) => cb(m))
+    },
+    saveFile: (name: string, ext: 'md' | 'txt', text: string) => ipcRenderer.invoke('recap-save-file', name, ext, text),
+    pdf: (id: string, name: string, html: string) => ipcRenderer.invoke('recap-pdf', id, name, html),
+    reveal: (id?: string) => ipcRenderer.send('recap-reveal', id),
+    play: (id: string) => ipcRenderer.send('recap-play', id)
+  },
   ai: {
     config: () => ipcRenderer.invoke('ai-config'),
     save: (patch: any) => ipcRenderer.invoke('ai-save', patch),

@@ -1,7 +1,7 @@
 {
   "name": "prompterbar",
   "productName": "PrompterBar",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
   "main": "out/main/index.js",
   "license": "MIT",
@@ -107,13 +107,22 @@
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "PrompterBar listens to your voice to scroll your script. Audio never leaves your computer.",
+        "NSMicrophoneUsageDescription": "PrompterBar uses your microphone to scroll your script by voice and, if you choose, to record calls for recaps. Audio stays on your computer.",
         "LSUIElement": false
       },
       "identity": null,
       "hardenedRuntime": false,
       "artifactName": "PrompterBar-Mac.${ext}",
-      "x64ArchFiles": "Contents/Resources/{vosk/**,app.asar.unpacked/node_modules/koffi/**}"
+      "x64ArchFiles": "Contents/Resources/{vosk/**,whisper/**,app.asar.unpacked/node_modules/koffi/**}",
+      "extraResources": [
+        {
+          "from": "vendor/whisper-mac",
+          "to": "whisper",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
     },
     "dmg": {
       "artifactName": "PrompterBar-Mac.${ext}"

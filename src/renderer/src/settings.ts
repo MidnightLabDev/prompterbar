@@ -15,6 +15,9 @@ export interface Settings {
   talkGate: number // 0-1, how loud counts as speaking in Talk mode
   countdown: number // seconds before scrolling starts (0 = off)
   theme: Theme
+  recapModel: string // '' = best for this computer
+  recapLang: string // 'auto' | 'en' | 'ar'
+  recapCallAudio: boolean // also record the sound of the call (Windows)
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -33,7 +36,10 @@ export const defaults: Settings = {
   micId: '',
   talkGate: 0.25,
   countdown: 3,
-  theme: 'dark'
+  theme: 'dark',
+  recapModel: '',
+  recapLang: 'auto',
+  recapCallAudio: true
 }
 
 export function load(): Settings {

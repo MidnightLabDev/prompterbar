@@ -31,8 +31,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 - Everything is saved on your computer, with no account and no cloud
 
 - Updates itself on Windows: new versions download quietly and install when you quit
-
-Coming next: AI script writing with your own API key.
+- **Call recaps**: record a call, get a transcript made on your own computer, then a summary with decisions and action items (see below)
 
 ## Shortcuts
 
@@ -44,6 +43,7 @@ Coming next: AI script writing with your own API key.
 | Ctrl+Alt+R | Back to the start |
 | Ctrl+Alt+E | Switch between edit and prompt |
 | Ctrl+Alt+V | Switch scroll mode (Manual, Talk, Voice) |
+| Ctrl+Alt+C | Start / stop recording a call |
 | Ctrl+Alt+H | Hide / show the bar |
 
 ## Run it from source (Windows, Git Bash)
@@ -88,9 +88,26 @@ Click ✨ AI in the editor to:
 
 Works with your own Claude (Anthropic) or OpenAI key, or any OpenAI-compatible service such as OpenRouter or Groq. For free and fully offline, install [Ollama](https://ollama.com) and use `http://localhost:11434/v1` with no key. The old version is kept in your library whenever you replace a script.
 
+## Call recaps
+
+Open the **Recaps** tab and press **● Record** (or Ctrl+Alt+C) when your call starts. The bar shows a red timer while it records, even while you read your script.
+
+- **Records** your microphone and, on Windows, the sound of the call (everything your computer plays), so it works with Zoom, Teams, Meet, Slack or a phone app on your screen. No bot joins the call. On Mac only your microphone is recorded for now.
+- **Transcribes on your computer** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp). Nothing is uploaded. With an NVIDIA graphics card it uses the graphics card; otherwise the processor. English, Arabic and many more languages, with timestamps. When the call audio is recorded too, lines are marked **You** and **Them**.
+- Pick the speech model in ⚙: Base (148 MB, fastest), Small (488 MB), Medium (1.5 GB) or Large v3 Turbo (1.6 GB, best, especially for Arabic; the default with a graphics card). The first transcription downloads the engine (9 MB, or 736 MB for the NVIDIA graphics card version) and the model, once.
+- **✨ Summarize** sends the transcript to the AI service you set up (Claude, OpenAI, or a local Ollama for free and offline) and writes a summary, decisions and action items with owner and due date, in the language of the call. Optional: without AI you still get the transcript.
+- Notes, an editable title, search across all recordings, delete.
+- **Export**: copy as Markdown (pastes straight into Notion), save as .md, .txt or PDF.
+
+Recordings are kept in your PrompterBar folder (📁 opens it). On Windows: `%APPDATA%\PrompterBar\recaps`.
+
+**Please tell everyone on the call that you are recording.** Many countries and states require their consent.
+
+Mac: the speech engine is built into the Mac app by the release workflow. If a Mac build doesn't include it, the app says "Transcription on Mac coming soon" and still records.
+
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, and, only if you turn on AI scripts and press a button, sending that script or notes to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). Your key is encrypted with your system keychain and stored only on your computer.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI or ✨ Summarize), sending that script, those notes or that transcript to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). Call recordings and transcripts stay on your computer and are never uploaded. Your key is encrypted with your system keychain and stored only on your computer.
 
 ## Uninstall
 
@@ -98,7 +115,7 @@ Windows: Settings → Apps → Installed apps → PrompterBar → Uninstall. Mac
 
 ## Credits
 
-Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2).
+Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2). Call transcription by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) with OpenAI Whisper models (MIT) and the Silero voice activity model (MIT), downloaded on first use.
 
 ## Licence
 

@@ -8,12 +8,50 @@ export interface AiConfig {
   hasKey: boolean
 }
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite'
+  task: 'write' | 'translate' | 'rewrite' | 'recap'
   input: string
   tone?: string
   minutes?: number
   language?: string
   dialect?: string
+}
+
+export interface Segment {
+  start: number
+  end: number
+  text: string
+  speaker?: 'you' | 'them'
+}
+export interface Recap {
+  id: string
+  title: string
+  created: number
+  duration: number
+  channels: number
+  status: 'recording' | 'recorded' | 'transcribing' | 'done' | 'error'
+  error?: string
+  language?: string
+  model?: string
+  engine?: string
+  segments?: Segment[]
+  summary?: string
+  notes?: string
+}
+export interface WhisperInfo {
+  supported: boolean
+  platform: string
+  gpu: boolean
+  engine: { variant: string; downloaded: boolean; size: string; label: string } | null
+  defaultModel: string
+  models: { id: string; label: string; note: string; size: string; downloaded: boolean }[]
+  folder: string
+}
+export interface RecapProgress {
+  id: string
+  stage: 'engine' | 'model' | 'transcribe' | 'fallback' | 'segment'
+  pct?: number
+  label?: string
+  segment?: Segment
 }
 
 declare global {
@@ -34,6 +72,24 @@ declare global {
       installUpdate: () => void
       appVersion: () => Promise<string>
       onModelProgress: (cb: (pct: number) => void) => void
+      platform: string
+      recaps: {
+        list: (q: string) => Promise<Recap[]>
+        get: (id: string) => Promise<Recap | null>
+        update: (id: string, patch: Partial<Pick<Recap, 'title' | 'notes' | 'summary'>>) => Promise<Recap | null>
+        remove: (id: string) => Promise<boolean>
+        start: (channels: number) => Promise<string>
+        chunk: (pcm: ArrayBuffer) => void
+        stop: () => Promise<Recap | null>
+        info: () => Promise<WhisperInfo>
+        transcribe: (id: string, opts: { model?: string; language?: string }) => Promise<{ recap: Recap | null; error?: string }>
+        cancel: () => void
+        onProgress: (cb: (m: RecapProgress) => void) => void
+        saveFile: (name: string, ext: 'md' | 'txt', text: string) => Promise<string | null>
+        pdf: (id: string, name: string, html: string) => Promise<string | null>
+        reveal: (id?: string) => void
+        play: (id: string) => void
+      }
       ai: {
         config: () => Promise<AiConfig>
         save: (patch: Partial<AiConfig> & { key?: string }) => Promise<AiConfig>

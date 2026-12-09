@@ -40,6 +40,24 @@ jobs:
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Whisper (speech-to-text for call recaps) has no ready-made Mac program, so build it here
+      # as one universal file (Apple chips + Intel) and ship it inside the app. If this step fails,
+      # the Mac app still builds and shows "Transcription on Mac coming soon".
+      - name: Build the speech engine (Mac)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp "$RUNNER_TEMP/whisper.cpp"
+          cmake -S "$RUNNER_TEMP/whisper.cpp" -B "$RUNNER_TEMP/wb" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
+            -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF
+          cmake --build "$RUNNER_TEMP/wb" --config Release --target whisper-cli -j 4
+          mkdir -p vendor/whisper-mac
+          cp "$RUNNER_TEMP/wb/bin/whisper-cli" vendor/whisper-mac/
+          lipo -info vendor/whisper-mac/whisper-cli
+          vendor/whisper-mac/whisper-cli --help > /dev/null 2>&1 || true
       - name: Package and publish (Mac)
         if: runner.os == 'macOS'
         run: npx electron-builder --mac --publish always

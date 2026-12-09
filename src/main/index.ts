@@ -1,9 +1,10 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Rectangle, screen, session, systemPreferences } from 'electron'
+import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Rectangle, screen, session, systemPreferences } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { registerSpeechIpc } from './models'
 import { registerAiIpc } from './ai'
+import { registerRecapIpc } from './recaps'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -71,7 +72,9 @@ function createWindow(): void {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
-      sandbox: false
+      sandbox: false,
+      // Keep recording a call even while the bar is hidden.
+      backgroundThrottling: false
     }
   })
 
@@ -108,6 +111,10 @@ function registerShortcuts(): void {
     'CommandOrControl+Alt+Left': 'prev-mark'
   }
   for (const [key, action] of Object.entries(keys)) globalShortcut.register(key, () => send(action))
+  // Starting a recording asks for the call audio, which needs a "user gesture", so run it as one.
+  globalShortcut.register('CommandOrControl+Alt+C', () => {
+    win?.webContents.executeJavaScript("window.__barShortcut && window.__barShortcut('toggle-record')", true).catch(() => {})
+  })
   globalShortcut.register('CommandOrControl+Alt+H', () => {
     if (!win) return
     win.isVisible() ? win.hide() : win.show()
@@ -132,11 +139,22 @@ ipcMain.on('recenter', () => {
 ipcMain.on('quit', () => app.quit())
 
 app.whenReady().then(() => {
-  // Allow the microphone (used only for voice-follow, processed on this computer).
-  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
+  // Allow the microphone (voice-follow and call recaps, processed on this computer).
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media' || permission === 'display-capture'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media')
   registerSpeechIpc(() => win)
   registerAiIpc(() => win)
+  registerRecapIpc(() => win)
+  // Call recaps on Windows: capture the sound of the call (system audio) without showing a picker.
+  // The screen picture is dropped straight away; only the audio is kept.
+  if (process.platform === 'win32') {
+    session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
+      desktopCapturer
+        .getSources({ types: ['screen'] })
+        .then((sources) => cb(sources[0] ? { video: sources[0], audio: 'loopback' } : {}))
+        .catch(() => cb({}))
+    })
+  }
   // macOS asks the user once before any app may use the microphone.
   if (process.platform === 'darwin') systemPreferences.askForMediaAccess('microphone').catch(() => {})
   createWindow()

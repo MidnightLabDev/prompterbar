@@ -183,7 +183,7 @@ async function stream(system: string, user: string, onText: (t: string) => void,
 
 // ---------- What each button asks for ----------
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite'
+  task: 'write' | 'translate' | 'rewrite' | 'recap'
   input: string
   tone?: string // conversational | professional | energetic | calm | persuasive
   minutes?: number // target spoken length
@@ -206,7 +206,39 @@ function langLine(job: AiJob): string {
   return `Write the script in ${lang}.${dialect}`
 }
 
+// Call recap: summary, decisions and action items from a transcript, in the transcript's language.
+const RECAP_RULES = `You turn call transcripts into short, useful recaps.
+Rules:
+- Use only what is in the transcript. Never invent names, dates, numbers or decisions.
+- Lines are labelled "You" (the person who recorded the call) and "Them" (other people on the call) when known. Use real names only if people say them.
+- The transcript was made by speech recognition, so fix obvious mishearings silently, but do not guess at unclear parts.
+- Output Markdown with exactly these three sections, in this order:
+## Summary
+3 to 6 short bullet points covering what the call was about and what matters.
+## Decisions
+One bullet per decision that was clearly agreed. If there were none, write one bullet saying so.
+## Action items
+One checkbox line per task: "- [ ] Task — Owner: name — Due: date". Leave out Owner or Due when the transcript does not say them. If there were none, write one bullet saying so.
+- No preamble and nothing after the last section.`
+
+function recapLanguage(code?: string): string {
+  if (!code || code === 'auto') return 'the same language as the transcript'
+  const names: Record<string, string> = { en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', de: 'German', tr: 'Turkish', ur: 'Urdu', hi: 'Hindi' }
+  return names[code] ?? 'the same language as the transcript'
+}
+
 function build(job: AiJob): { system: string; user: string } {
+  if (job.task === 'recap') {
+    return {
+      system: RECAP_RULES,
+      user: `Write the recap in ${recapLanguage(job.language)}, including the section headings.
+
+Transcript:
+"""
+${job.input}
+"""`
+    }
+  }
   if (job.task === 'write') {
     const words = Math.round((job.minutes ?? 1) * 140)
     return {

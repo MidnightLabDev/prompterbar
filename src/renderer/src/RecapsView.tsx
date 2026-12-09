@@ -1,0 +1,306 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Recap, WhisperInfo } from './env'
+import type { Settings } from './settings'
+import { clock, Recording, useElapsed } from './recorder'
+import { cancelTranscribe, clearError, onTranscribed, transcribe, useJob } from './transcriber'
+import { dateLine, isArabic, mdToHtml, toHtml, toMarkdown, toText, transcriptForAi, who } from './recapFormat'
+
+interface Props {
+  s: Settings
+  update: (patch: Partial<Settings>) => void
+  mics: MediaDeviceInfo[]
+  recording: Recording | null
+  onToggleRecord: () => void
+  openId: string | null
+  setOpenId: (id: string | null) => void
+  info: WhisperInfo | null
+  refreshInfo: () => void
+}
+
+const LANGS = [
+  { id: 'auto', label: 'Detect automatically' },
+  { id: 'en', label: 'English' },
+  { id: 'ar', label: 'العربية Arabic' }
+]
+
+export default function RecapsView(p: Props) {
+  const { s, update, recording, info } = p
+  const elapsed = useElapsed(recording)
+  const [showSettings, setShowSettings] = useState(false)
+  const isWin = window.bar?.platform === 'win32'
+
+  return (
+    <div className="recaps">
+      <div className="controls recbar">
+        {recording ? (
+          <button className="rec-btn on" onClick={p.onToggleRecord} title="Stop recording (Ctrl+Alt+C)">■ Stop <span className="mono">{clock(elapsed)}</span></button>
+        ) : (
+          <button className="rec-btn" onClick={p.onToggleRecord} title="Record a call (Ctrl+Alt+C)">● Record</button>
+        )}
+        {isWin ? (
+          <label className="check" title="Also record what you hear from the call (everything your computer plays)">
+            <input type="checkbox" checked={s.recapCallAudio} disabled={!!recording} onChange={(e) => update({ recapCallAudio: e.target.checked })} />
+            Call audio
+          </label>
+        ) : (
+          <span className="hint">{window.bar?.platform === 'darwin' ? 'Mac: your microphone only for now' : 'Microphone only'}</span>
+        )}
+        <select className="grow" value={s.micId} disabled={!!recording} onChange={(e) => update({ micId: e.target.value })} title="Microphone">
+          <option value="">Default microphone</option>
+          {p.mics.map((m) => (
+            <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
+          ))}
+        </select>
+        <button className={showSettings ? 'icon on' : 'icon'} title="Transcription settings" onClick={() => { setShowSettings((v) => !v); p.refreshInfo() }}>⚙</button>
+        <button className="icon" title="Open the folder where recaps are kept" onClick={() => window.bar.recaps.reveal()}>📁</button>
+      </div>
+      {recording?.note && <div className="hint warn">{recording.note}</div>}
+      <div className="hint">Recordings stay on this computer. Tell everyone on the call that you are recording; the law in many places requires it.</div>
+
+      {showSettings && <TranscribeSettings s={s} update={update} info={info} onClose={() => setShowSettings(false)} />}
+
+      {p.openId ? (
+        <RecapPage key={p.openId} id={p.openId} s={s} info={info} onBack={() => p.setOpenId(null)} refreshInfo={p.refreshInfo} />
+      ) : (
+        <Library onOpen={p.setOpenId} recordingId={recording?.id ?? null} />
+      )}
+    </div>
+  )
+}
+
+function TranscribeSettings({ s, update, info, onClose }: { s: Settings; update: Props['update']; info: WhisperInfo | null; onClose: () => void }) {
+  if (!info) return <div className="panel hint">Checking this computer…</div>
+  if (!info.supported)
+    return (
+      <div className="panel">
+        <div className="hint">Transcription on Mac is coming soon. You can still record calls and keep notes.</div>
+      </div>
+    )
+  const model = s.recapModel || info.defaultModel
+  return (
+    <div className="panel">
+      <div className="controls">
+        <label className="grow">
+          Speech model
+          <select className="grow" value={model} onChange={(e) => update({ recapModel: e.target.value })}>
+            {info.models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label} · {m.size}{m.downloaded ? ' ✓' : ''}{m.id === info.defaultModel ? ' (recommended)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Language
+          <select value={s.recapLang} onChange={(e) => update({ recapLang: e.target.value })}>
+            {LANGS.map((l) => (
+              <option key={l.id} value={l.id}>{l.label}</option>
+            ))}
+          </select>
+        </label>
+        <button className="icon" title="Close" onClick={onClose}>✕</button>
+      </div>
+      <div className="hint">
+        {info.models.find((m) => m.id === model)?.note}. Runs on your {info.engine?.label}
+        {info.engine && !info.engine.downloaded && info.engine.size ? ` (one-time ${info.engine.size} download of the speech engine)` : ''}. Models download once from Hugging Face; ✓ means it's already on this computer.
+        {' '}Pick a language when a call is all in one language; "Detect" listens to the start of the call.
+      </div>
+    </div>
+  )
+}
+
+function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; recordingId: string | null }) {
+  const [q, setQ] = useState('')
+  const [items, setItems] = useState<Recap[]>([])
+  const load = () => window.bar.recaps.list(q).then(setItems).catch(() => setItems([]))
+  useEffect(() => {
+    const t = setTimeout(load, 150)
+    return () => clearTimeout(t)
+  }, [q, recordingId])
+  useEffect(() => onTranscribed(() => load()), [q])
+
+  const remove = async (r: Recap) => {
+    if (!confirm(`Delete "${r.title}" and its recording?`)) return
+    await window.bar.recaps.remove(r.id)
+    load()
+  }
+
+  return (
+    <div className="library-list">
+      <input className="field" placeholder="Search titles, notes and transcripts" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="items">
+        {!items.length && <div className="empty hint">{q ? 'Nothing found.' : 'No recordings yet. Press ● Record when your call starts.'}</div>}
+        {items.map((r) => (
+          <div key={r.id} className="item" onClick={() => r.status !== 'recording' && onOpen(r.id)}>
+            <div className="grow">
+              <div className="item-title" dir="auto">{r.title}</div>
+              <div className="hint">
+                {dateLine(r)}
+                {r.status === 'recording' ? ' · recording now' : r.status === 'transcribing' ? ' · transcribing' : r.status === 'done' ? (r.summary ? ' · summarised' : ' · transcribed') : ' · not transcribed yet'}
+              </div>
+            </div>
+            {r.status !== 'recording' && (
+              <button className="icon" title="Delete" onClick={(e) => { e.stopPropagation(); remove(r) }}>🗑</button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function RecapPage({ id, s, info, onBack, refreshInfo }: { id: string; s: Settings; info: WhisperInfo | null; onBack: () => void; refreshInfo: () => void }) {
+  const [r, setR] = useState<Recap | null>(null)
+  const [title, setTitle] = useState('')
+  const [notes, setNotes] = useState('')
+  const { job, error } = useJob()
+  const busy = job?.id === id
+  const [aiText, setAiText] = useState('')
+  const aiTextRef = useRef('')
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiError, setAiError] = useState('')
+  const [note, setNote] = useState('')
+  const aiJob = useRef<number | null>(null)
+
+  const reload = () =>
+    window.bar.recaps.get(id).then((x) => {
+      setR(x)
+      if (x) {
+        setTitle(x.title)
+        setNotes(x.notes ?? '')
+      }
+    })
+  useEffect(() => {
+    reload()
+    const off = onTranscribed((x) => {
+      if (x.id === id) setR(x)
+      refreshInfo()
+    })
+    return () => {
+      off()
+      if (aiJob.current) window.bar.ai.cancel(aiJob.current)
+    }
+  }, [id])
+
+  if (!r) return <div className="hint">Loading…</div>
+
+  const save = async (patch: Partial<Pick<Recap, 'title' | 'notes' | 'summary'>>) => {
+    const x = await window.bar.recaps.update(id, patch)
+    if (x) setR(x)
+  }
+  const flash = (t: string) => {
+    setNote(t)
+    setTimeout(() => setNote(''), 2500)
+  }
+  const current = (): Recap => ({ ...r, title, notes, summary: aiBusy ? aiText : r.summary })
+
+  const model = s.recapModel || info?.defaultModel || ''
+  const modelInfo = info?.models.find((m) => m.id === model)
+  const needs = info?.supported
+    ? [info.engine && !info.engine.downloaded && info.engine.size ? `speech engine ${info.engine.size}` : '', modelInfo && !modelInfo.downloaded ? `${modelInfo.label} model ${modelInfo.size}` : '']
+        .filter(Boolean)
+        .join(' + ')
+    : ''
+
+  const summarize = async () => {
+    const cfg = await window.bar.ai.config()
+    if (!cfg.hasKey) return setAiError('Set up AI first: open ✨ AI in the Script tab and add your key, or use Ollama for free and offline.')
+    setAiError('')
+    setAiText('')
+    aiTextRef.current = ''
+    setAiBusy(true)
+    window.bar.ai.onChunk((m) => {
+      if (m.id !== aiJob.current) return
+      aiTextRef.current += m.text
+      setAiText(aiTextRef.current)
+    })
+    window.bar.ai.onDone((m) => {
+      if (m.id !== aiJob.current) return
+      aiJob.current = null
+      setAiBusy(false)
+      if (m.error) setAiError(m.error)
+      else if (aiTextRef.current.trim()) save({ summary: aiTextRef.current.trim() })
+    })
+    aiJob.current = await window.bar.ai.run({ task: 'recap', input: transcriptForAi(r), language: r.language || 'auto' })
+  }
+  const stopAi = () => {
+    if (aiJob.current) window.bar.ai.cancel(aiJob.current)
+    aiJob.current = null
+    setAiBusy(false)
+  }
+
+  const segments = busy ? job!.live : r.segments ?? []
+  const summary = aiBusy || aiText ? aiText : r.summary ?? ''
+
+  return (
+    <div className="recap">
+      <div className="controls">
+        <button className="icon" onClick={onBack} title="All recordings">←</button>
+        <input className="field grow title-field" dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== r.title && save({ title: title.trim() })} />
+      </div>
+      <div className="hint">
+        {dateLine(r)}
+        {r.channels === 2 ? ' · you + call audio' : ' · microphone'}
+        {r.language ? ` · ${r.language === 'ar' ? 'Arabic' : r.language === 'en' ? 'English' : r.language}` : ''}
+      </div>
+
+      <div className="controls">
+        {busy ? (
+          <button className="ghost" onClick={cancelTranscribe}>Cancel</button>
+        ) : (
+          <button
+            className={r.segments?.length ? 'ghost' : 'primary'}
+            disabled={!info?.supported || !!job}
+            title={needs ? `First time only: downloads the ${needs}` : 'Runs on this computer'}
+            onClick={() => transcribe(id, model, s.recapLang)}
+          >
+            {r.segments?.length ? 'Transcribe again' : 'Transcribe'}
+          </button>
+        )}
+        {aiBusy ? (
+          <button className="ghost" onClick={stopAi}>Stop</button>
+        ) : (
+          <button className="ghost ai-btn" disabled={!r.segments?.length || busy} onClick={summarize} title="Summary, decisions and action items, using the AI service you set up">
+            ✨ Summarize
+          </button>
+        )}
+        <div className="spacer" />
+        <button className="icon" title="Copy as Markdown (pastes into Notion)" onClick={() => navigator.clipboard.writeText(toMarkdown(current())).then(() => flash('Copied as Markdown'))}>⧉ MD</button>
+        <button className="icon" title="Save as .md" onClick={() => window.bar.recaps.saveFile(title, 'md', toMarkdown(current())).then((f) => f && flash('Saved'))}>.md</button>
+        <button className="icon" title="Save as .txt" onClick={() => window.bar.recaps.saveFile(title, 'txt', toText(current())).then((f) => f && flash('Saved'))}>.txt</button>
+        <button className="icon" title="Save as PDF" onClick={() => window.bar.recaps.pdf(id, title, toHtml(current())).then((f) => f && flash('PDF saved'))}>PDF</button>
+        <button className="icon" title="Play the recording" onClick={() => window.bar.recaps.play(id)}>▶</button>
+        <button className="icon" title="Show the files" onClick={() => window.bar.recaps.reveal(id)}>📁</button>
+        <button className="icon" title="Delete" onClick={async () => { if (confirm(`Delete "${r.title}" and its recording?`)) { await window.bar.recaps.remove(id); onBack() } }}>🗑</button>
+      </div>
+      {note && <div className="ok">{note}</div>}
+      {!r.segments?.length && !busy && needs && <div className="hint">First time only: Transcribe downloads the {needs}. After that it works offline.</div>}
+      {!info?.supported && info && <div className="hint">Transcription on Mac is coming soon. The recording and your notes are saved.</div>}
+
+      {busy && (
+        <div className="progress">
+          <div className="bar"><div className="fill" style={{ width: `${job!.pct}%` }} /></div>
+          <div className="hint">{job!.label}</div>
+        </div>
+      )}
+      {error?.id === id && !busy && <div className="error" onClick={clearError}>{error.message}</div>}
+      {aiError && <div className="error" onClick={() => setAiError('')}>{aiError}</div>}
+
+      <div className="recap-scroll">
+        {summary && <div className="summary" dangerouslySetInnerHTML={{ __html: mdToHtml(summary) }} />}
+        <textarea className="editor notes" dir="auto" placeholder="Your notes" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (r.notes ?? '') && save({ notes })} />
+        {segments.length > 0 && (
+          <div className="transcript">
+            {segments.map((g, i) => (
+              <div key={i} className={`seg ${g.speaker ?? ''}`} dir={isArabic(g.text) ? 'rtl' : 'ltr'}>
+                <span className="t">{clock(g.start)}</span>
+                {g.speaker && <span className="who">{who(g, r.language)}</span>}
+                <span>{g.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
