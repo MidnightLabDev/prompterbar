@@ -4,6 +4,7 @@ import { advance, tokenise } from './follow'
 import { languagesFor, startListening, VoiceHandle } from './voice'
 import { listMics, MicMeter, startMeter } from './mic'
 import { loadScripts, newId, readScriptFile, saveScripts, Script, titleOf } from './scripts'
+import AiPanel from './AiPanel'
 
 type Mode = 'edit' | 'prompt'
 
@@ -19,6 +20,7 @@ export default function App() {
   const [playing, setPlaying] = useState(false)
   const [count, setCount] = useState(0) // countdown number on screen
   const [error, setError] = useState('')
+  const [showAi, setShowAi] = useState(false)
 
   const scroller = useRef<HTMLDivElement>(null)
   const offset = useRef(0) // how far the script has scrolled, in px
@@ -79,6 +81,13 @@ export default function App() {
       setLib([blank])
       update({ currentId: blank.id, script: '' })
     }
+  }
+  // Replace the open script with an AI version, keeping the old one as a backup in the library.
+  const replaceWithAi = (text: string) => {
+    const cur = library.find((x) => x.id === s.currentId)
+    const backup = cur ? [{ ...cur, id: newId(), title: `${cur.title} (before AI)` }] : []
+    setLib([...library.map((x) => (x.id === s.currentId ? { ...x, text, title: titleOf(text), updated: Date.now() } : x)), ...backup])
+    update({ script: text })
   }
   const fileInput = useRef<HTMLInputElement>(null)
   const openFile = async (file?: File | null) => {
@@ -378,6 +387,7 @@ export default function App() {
           </select>
           <button className="ghost" onClick={() => addScript('')}>＋ New</button>
           <button className="ghost" onClick={() => fileInput.current?.click()}>Open file…</button>
+          <button className="ghost ai-btn" onClick={() => setShowAi(true)} title="Write, translate or rewrite with AI (your own key)">✨ AI</button>
           <button className="ghost" onClick={deleteScript} title="Delete this script">🗑</button>
           <input ref={fileInput} type="file" accept=".txt,.md,.docx" hidden onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = '' }} />
         </div>
@@ -482,6 +492,8 @@ export default function App() {
           <div className="spacer" />
           <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
         </div>
+
+        {showAi && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
 
         <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+H hide</div>
       </div>

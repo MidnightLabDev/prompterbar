@@ -24,5 +24,20 @@ contextBridge.exposeInMainWorld('bar', {
   appVersion: (): Promise<string> => ipcRenderer.invoke('app-version'),
   onModelProgress: (cb: (pct: number) => void) => {
     ipcRenderer.on('model-progress', (_e, pct: number) => cb(pct))
+  },
+  ai: {
+    config: () => ipcRenderer.invoke('ai-config'),
+    save: (patch: any) => ipcRenderer.invoke('ai-save', patch),
+    models: () => ipcRenderer.invoke('ai-models'),
+    run: (job: any) => ipcRenderer.invoke('ai-run', job),
+    cancel: (id: number) => ipcRenderer.send('ai-cancel', id),
+    onChunk: (cb: (m: { id: number; text: string }) => void) => {
+      ipcRenderer.removeAllListeners('ai-chunk')
+      ipcRenderer.on('ai-chunk', (_e, m) => cb(m))
+    },
+    onDone: (cb: (m: { id: number; error?: string }) => void) => {
+      ipcRenderer.removeAllListeners('ai-done')
+      ipcRenderer.on('ai-done', (_e, m) => cb(m))
+    }
   }
 })

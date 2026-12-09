@@ -1,5 +1,21 @@
 export {}
 
+export type AiProvider = 'anthropic' | 'openai' | 'custom'
+export interface AiConfig {
+  provider: AiProvider
+  model: string
+  baseUrl: string
+  hasKey: boolean
+}
+export interface AiJob {
+  task: 'write' | 'translate' | 'rewrite'
+  input: string
+  tone?: string
+  minutes?: number
+  language?: string
+  dialect?: string
+}
+
 declare global {
   interface Window {
     bar: {
@@ -18,6 +34,15 @@ declare global {
       installUpdate: () => void
       appVersion: () => Promise<string>
       onModelProgress: (cb: (pct: number) => void) => void
+      ai: {
+        config: () => Promise<AiConfig>
+        save: (patch: Partial<AiConfig> & { key?: string }) => Promise<AiConfig>
+        models: () => Promise<{ models?: string[]; error?: string }>
+        run: (job: AiJob) => Promise<number>
+        cancel: (id: number) => void
+        onChunk: (cb: (m: { id: number; text: string }) => void) => void
+        onDone: (cb: (m: { id: number; error?: string }) => void) => void
+      }
     }
   }
 }

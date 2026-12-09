@@ -71,9 +71,19 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 Every release is built from this repository by GitHub Actions, and each signing request is approved by hand.
 
+## AI scripts (optional, your own key)
+
+Click ✨ AI in the editor to:
+
+- **Write from notes**: paste rough notes, pick a tone, length and language, get a ready-to-read script with jump points.
+- **Translate**: English ↔ Arabic, written to sound natural when spoken. Arabic in Modern Standard, Gulf, Levantine or Egyptian.
+- **Rewrite for speaking**: shorter sentences, easier words, section jump points.
+
+Works with your own Claude (Anthropic) or OpenAI key, or any OpenAI-compatible service such as OpenRouter or Groq. For free and fully offline, install [Ollama](https://ollama.com) and use `http://localhost:11434/v1` with no key. The old version is kept in your library whenever you replace a script.
+
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, and checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, and, only if you turn on AI scripts and press a button, sending that script or notes to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). Your key is encrypted with your system keychain and stored only on your computer.
 
 ## Uninstall
 

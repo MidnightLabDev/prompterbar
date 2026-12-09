@@ -3,6 +3,7 @@ import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { registerSpeechIpc } from './models'
+import { registerAiIpc } from './ai'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -135,6 +136,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media')
   registerSpeechIpc(() => win)
+  registerAiIpc(() => win)
   // macOS asks the user once before any app may use the microphone.
   if (process.platform === 'darwin') systemPreferences.askForMediaAccess('microphone').catch(() => {})
   createWindow()
