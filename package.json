@@ -1,0 +1,37 @@
+{
+  "name": "prompterbar",
+  "productName": "PrompterBar",
+  "version": "0.1.0",
+  "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
+  "main": "out/main/index.js",
+  "license": "MIT",
+  "author": "Midnight Lab",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "dist": "electron-vite build && electron-builder --win"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "build": {
+    "appId": "dev.midnightlab.prompterbar",
+    "productName": "PrompterBar",
+    "directories": { "output": "dist" },
+    "files": ["out/**/*"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

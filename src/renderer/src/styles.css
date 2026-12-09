@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: 'Segoe UI', 'Noto Sans Arabic', system-ui, sans-serif; color: #f4f4f5; }
+
+.shell { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 12px; border-radius: 0 0 16px 16px; }
+
+.titlebar { display: flex; align-items: center; gap: 6px; -webkit-app-region: drag; }
+.titlebar button { -webkit-app-region: no-drag; }
+.brand { font-weight: 600; letter-spacing: 0.3px; font-size: 14px; }
+.spacer { flex: 1; }
+
+.editor { flex: 1; resize: none; border: 1px solid #3f3f46; border-radius: 10px; background: rgba(0,0,0,0.35); color: inherit; padding: 12px; font: inherit; font-size: 15px; line-height: 1.5; outline: none; }
+.editor:focus { border-color: #a1a1aa; }
+
+.controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.controls label { display: flex; align-items: center; gap: 6px; }
+.controls input[type='range'] { width: 110px; }
+.check { cursor: pointer; }
+
+button { font: inherit; cursor: pointer; border: none; border-radius: 8px; }
+.primary { background: #f4f4f5; color: #09090b; padding: 7px 16px; font-weight: 600; }
+.primary:disabled { opacity: 0.4; cursor: default; }
+.icon { background: transparent; color: #d4d4d8; padding: 4px 8px; font-size: 14px; }
+.icon:hover { background: rgba(255,255,255,0.1); }
+
+.hint { font-size: 11px; color: #a1a1aa; }
+
+/* Prompt mode */
+.prompt { position: relative; padding: 0; gap: 0; }
+.dragstrip { position: absolute; top: 0; left: 0; right: 0; height: 14px; -webkit-app-region: drag; z-index: 3; }
+.scroller { flex: 1; overflow: hidden; padding: 0 22px; mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent); }
+.script { white-space: pre-wrap; line-height: 1.4; font-weight: 500; text-align: start; }
+.pad { height: 40px; }
+.reading-line { position: absolute; left: 8px; right: 8px; top: 50%; height: 2px; background: rgba(250, 204, 21, 0.35); pointer-events: none; z-index: 2; }
+.mini { position: absolute; bottom: 6px; right: 10px; display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.15s; background: rgba(0,0,0,0.6); border-radius: 10px; padding: 2px 4px; z-index: 4; }
+.prompt:hover .mini { opacity: 1; }
+.speed { font-size: 12px; min-width: 26px; text-align: center; color: #a1a1aa; }
