@@ -1,4 +1,5 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, Rectangle, screen, session } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, Rectangle, screen, session, systemPreferences } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { registerSpeechIpc } from './models'
@@ -134,9 +135,27 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media')
   registerSpeechIpc(() => win)
+  // macOS asks the user once before any app may use the microphone.
+  if (process.platform === 'darwin') systemPreferences.askForMediaAccess('microphone').catch(() => {})
   createWindow()
+  checkForUpdates()
   registerShortcuts()
 })
+
+// Updates come from GitHub Releases. New versions download quietly and install when you quit.
+// (Mac updates need a signed app, so Mac users download new versions from the website for now.)
+function checkForUpdates(): void {
+  if (!app.isPackaged || process.platform !== 'win32' || process.env.PORTABLE_EXECUTABLE_DIR) return
+  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.on('update-downloaded', (info) => win?.webContents.send('update-ready', info.version))
+  autoUpdater.on('error', () => {
+    /* offline or GitHub unreachable: try again next launch */
+  })
+  autoUpdater.checkForUpdates().catch(() => {})
+  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000)
+}
+ipcMain.handle('app-version', () => app.getVersion())
+ipcMain.on('install-update', () => autoUpdater.quitAndInstall())
 
 app.on('will-quit', () => globalShortcut.unregisterAll())
 app.on('window-all-closed', () => app.quit())

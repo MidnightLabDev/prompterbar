@@ -236,6 +236,13 @@ export default function App() {
     }
   }, [playing, s.scrollMode, s.voiceLang, s.micId, words, s.script])
 
+  const [updateReady, setUpdateReady] = useState('')
+  const [version, setVersion] = useState('')
+  useEffect(() => {
+    window.bar?.onUpdateReady?.((v) => setUpdateReady(v))
+    window.bar?.appVersion?.().then(setVersion).catch(() => {})
+  }, [])
+
   useEffect(() => {
     window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? `Downloading voice pack… ${pct}%` : 'Loading voice pack…'))
   }, [])
@@ -352,7 +359,13 @@ export default function App() {
       <div className={`shell ${themeClass}`} style={shellStyle}>
         <div className="titlebar">
           <span className="brand">PrompterBar</span>
+          {version && <span className="ver">v{version}</span>}
           <div className="spacer" />
+          {updateReady && (
+            <button className="ghost update" onClick={() => window.bar?.installUpdate()} title="Restart PrompterBar to finish updating">
+              Update to v{updateReady} ↻
+            </button>
+          )}
           <button className="icon" title="Move back under the camera" onClick={() => window.bar?.recenter()}>⌖</button>
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>

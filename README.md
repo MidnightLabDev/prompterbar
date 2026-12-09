@@ -1,8 +1,10 @@
 # PrompterBar
 
+**[Download for Windows](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Setup.exe)** · [Download for Mac](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Mac.dmg) · [Website](https://midnightlabdev.github.io/prompterbar/)
+
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
-## Features (v0.5)
+## Features (v0.6)
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
@@ -21,7 +23,9 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 - Global shortcuts, so you never have to click it during a call
 - Everything is saved on your computer, with no account and no cloud
 
-Coming next: one-click installer, auto-update, AI script writing with your own API key, and a Mac version.
+- Updates itself on Windows: new versions download quietly and install when you quit
+
+Coming next: AI script writing with your own API key.
 
 ## Shortcuts
 
@@ -46,7 +50,11 @@ npm install
 npm run dev
 ```
 
-## Build the Windows installer
+## Make a release
+
+Bump `version` in `package.json`, then push a tag (for example `git tag v0.6.1 && git push --tags`). GitHub Actions builds the Windows installer and the Mac app and publishes them to Releases. Installed copies update themselves.
+
+## Build the Windows installer yourself
 
 ```bash
 npm run dist

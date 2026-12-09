@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PrompterBar: a free teleprompter under your webcam</title>
+  <meta name="description" content="PrompterBar is a free, open-source teleprompter that sits right under your webcam, follows your voice in English and Arabic, and stays hidden when you share your screen." />
+  <meta property="og:title" content="PrompterBar" />
+  <meta property="og:description" content="A free teleprompter under your webcam. Follows your voice in English and Arabic. Hidden from screen share." />
+  <meta property="og:image" content="https://midnightlabdev.github.io/prompterbar/prompt.png" />
+  <link rel="icon" href="icon.png" />
+  <style>
+    :root { --bg: #0b0b0d; --card: #151518; --fg: #f4f4f5; --soft: #a1a1aa; --line: #27272a; --accent: #facc15; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Segoe UI', system-ui, -apple-system, 'Noto Sans Arabic', sans-serif; line-height: 1.55; }
+    a { color: inherit; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    nav { display: flex; align-items: center; gap: 12px; padding: 22px 0; }
+    nav img { width: 32px; height: 32px; }
+    nav b { font-size: 18px; }
+    nav .sp { flex: 1; }
+    nav a.gh { font-size: 14px; color: var(--soft); text-decoration: none; }
+    .hero { text-align: center; padding: 56px 0 28px; }
+    h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.08; margin: 0 0 18px; letter-spacing: -1px; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .lede { font-size: 19px; color: var(--soft); max-width: 640px; margin: 0 auto 30px; }
+    .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); }
+    .btn.main { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .small { font-size: 13px; color: var(--soft); margin-top: 14px; }
+    .shot { margin: 46px auto 0; max-width: 760px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+    .shot img { display: block; width: 100%; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 72px 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--soft); font-size: 15px; }
+    .ar { direction: rtl; text-align: center; font-size: 20px; color: var(--soft); margin: 0 0 60px; }
+    h2 { font-size: 26px; margin: 0 0 14px; }
+    ol { color: var(--soft); padding-left: 20px; }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--soft); font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+    footer .sp { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <img src="icon.png" alt="" />
+      <b>PrompterBar</b>
+      <span class="sp"></span>
+      <a class="gh" href="https://github.com/MidnightLabDev/prompterbar">GitHub ↗</a>
+    </nav>
+
+    <section class="hero">
+      <h1>Read your script.<br /><em>Keep eye contact.</em></h1>
+      <p class="lede">A free teleprompter that sits right under your webcam, follows your voice in English and Arabic, and stays invisible when you share your screen.</p>
+      <div class="btns">
+        <a class="btn main" href="https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Setup.exe">Download for Windows</a>
+        <a class="btn" href="https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Mac.dmg">Download for Mac</a>
+      </div>
+      <p class="small">Free and open source (MIT). No account. Nothing leaves your computer.</p>
+      <div class="shot"><img src="prompt.png" alt="PrompterBar scrolling a script under the webcam" /></div>
+    </section>
+
+    <section class="grid">
+      <div class="card"><h3>Right under the camera</h3><p>The bar floats at the top of your screen, above Zoom, Teams and Meet, so your eyes stay on the lens.</p></div>
+      <div class="card"><h3>Hidden from screen share</h3><p>People on the call see your slides, not your script. It also stays out of screen recordings.</p></div>
+      <div class="card"><h3>Follows your voice</h3><p>Voice mode tracks the exact words you say, in English and Arabic, even when one script mixes both. It runs offline.</p></div>
+      <div class="card"><h3>Talk mode</h3><p>Scrolls while you speak and pauses when you stop. Works in any language.</p></div>
+      <div class="card"><h3>Your scripts, ready</h3><p>Keep a library of scripts, open Word or text files, and jump between sections with one shortcut.</p></div>
+      <div class="card"><h3>Never touch the mouse</h3><p>Global shortcuts for play, speed, jump and hide, plus a countdown, themes and mirror mode.</p></div>
+    </section>
+
+    <p class="ar">يدعم العربية بالكامل: يتابع صوتك ويقرأ من اليمين إلى اليسار.</p>
+
+    <section style="margin-bottom:60px">
+      <h2>Install</h2>
+      <ol>
+        <li><b>Windows:</b> run <code>PrompterBar-Setup.exe</code>. If Windows SmartScreen appears, click <i>More info</i> → <i>Run anyway</i>. It updates itself from then on.</li>
+        <li><b>Mac:</b> open the .dmg and drag PrompterBar to Applications. The first time, right-click it and choose <i>Open</i>.</li>
+        <li>Paste a script, press <b>Start</b>, and look at the camera.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <span>© 2026 Midnight Lab · MIT licence</span>
+      <span class="sp"></span>
+      <a href="https://github.com/MidnightLabDev/prompterbar/releases">All releases</a>
+      <a href="https://github.com/MidnightLabDev/prompterbar/issues">Report a problem</a>
+    </footer>
+  </div>
+</body>
+</html>

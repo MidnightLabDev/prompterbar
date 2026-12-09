@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('bar', {
     ipcRenderer.removeAllListeners('speech-text')
     ipcRenderer.on('speech-text', (_e, msg) => cb(msg))
   },
+  onUpdateReady: (cb: (version: string) => void) => {
+    ipcRenderer.on('update-ready', (_e, v: string) => cb(v))
+  },
+  installUpdate: () => ipcRenderer.send('install-update'),
+  appVersion: (): Promise<string> => ipcRenderer.invoke('app-version'),
   onModelProgress: (cb: (pct: number) => void) => {
     ipcRenderer.on('model-progress', (_e, pct: number) => cb(pct))
   }

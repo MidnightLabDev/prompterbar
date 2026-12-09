@@ -14,6 +14,9 @@ declare global {
       speechAudio: (pcm: ArrayBuffer) => void
       speechStop: () => void
       onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string; lang: string }) => void) => void
+      onUpdateReady: (cb: (version: string) => void) => void
+      installUpdate: () => void
+      appVersion: () => Promise<string>
       onModelProgress: (cb: (pct: number) => void) => void
     }
   }

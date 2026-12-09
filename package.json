@@ -1,7 +1,7 @@
 {
   "name": "prompterbar",
   "productName": "PrompterBar",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
   "main": "out/main/index.js",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "dist": "electron-vite build && electron-builder --win",
-    "postinstall": "node scripts/fetch-vosk.mjs"
+    "postinstall": "node scripts/fetch-vosk.mjs",
+    "dist:mac": "electron-vite build && electron-builder --mac"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
@@ -24,6 +25,7 @@
     "vite": "^5.4.11"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "extract-zip": "^2.0.1",
     "koffi": "^3.5.0",
     "mammoth": "^1.13.1",
@@ -41,13 +43,26 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "PrompterBar-Setup.${ext}"
     },
     "asarUnpack": [
       "node_modules/koffi/**"
@@ -60,11 +75,56 @@
           "**/*"
         ]
       }
-    ]
+    ],
+    "icon": "build/icon.png",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MidnightLabDev",
+        "repo": "prompterbar",
+        "releaseType": "release"
+      }
+    ],
+    "portable": {
+      "artifactName": "PrompterBar-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "PrompterBar listens to your voice to scroll your script. Audio never leaves your computer.",
+        "LSUIElement": false
+      },
+      "identity": null,
+      "hardenedRuntime": false,
+      "artifactName": "PrompterBar-Mac.${ext}"
+    },
+    "dmg": {
+      "artifactName": "PrompterBar-Mac.${ext}"
+    }
   },
   "allowScripts": {
     "electron": true,
     "esbuild": true,
     "koffi": true
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MidnightLabDev/prompterbar.git"
+  },
+  "homepage": "https://midnightlabdev.github.io/prompterbar/"
 }

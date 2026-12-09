@@ -64,3 +64,5 @@ button { font: inherit; cursor: pointer; border: none; border-radius: 8px; color
 .voice { position: absolute; bottom: 8px; left: 12px; font-size: 11px; color: var(--soft); z-index: 4; background: rgba(var(--bg), 0.7); padding: 2px 8px; border-radius: 8px; }
 .voice.on { color: var(--ok); }
 .countdown { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 700; color: var(--accent); background: rgba(var(--bg), 0.75); z-index: 5; cursor: pointer; }
+.ver { font-size: 11px; color: var(--muted); }
+.update { border-color: var(--ok); color: var(--ok); -webkit-app-region: no-drag; }
