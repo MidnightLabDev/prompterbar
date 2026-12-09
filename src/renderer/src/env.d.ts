@@ -10,10 +10,10 @@ declare global {
       recenter: () => void
       quit: () => void
       languages: () => Promise<{ id: string; label: string; sizeMb: number }[]>
-      speechStart: (lang: string) => Promise<number>
+      speechStart: (langs: string[]) => Promise<number>
       speechAudio: (pcm: ArrayBuffer) => void
       speechStop: () => void
-      onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string }) => void) => void
+      onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string; lang: string }) => void) => void
       onModelProgress: (cb: (pct: number) => void) => void
     }
   }

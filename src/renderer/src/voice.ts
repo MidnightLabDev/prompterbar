@@ -4,22 +4,33 @@ export interface VoiceHandle {
   stop: () => void
 }
 
+// Which voice packs a script needs: Arabic letters → Arabic, Latin letters → English.
+export function languagesFor(script: string, choice: string): string[] {
+  if (choice !== 'auto') return [choice]
+  const langs: string[] = []
+  if (/[\u0600-\u06FF]/.test(script)) langs.push('ar')
+  if (/[A-Za-z]/.test(script)) langs.push('en')
+  return langs.length ? langs : ['en']
+}
+
 export async function startListening(
-  lang: string,
+  langs: string[],
   onWords: (words: string[]) => void,
   onStatus: (status: string) => void
 ): Promise<VoiceHandle> {
   onStatus('Getting the voice pack ready…')
-  const rate = await window.bar.speechStart(lang)
+  const rate = await window.bar.speechStart(langs)
 
-  let finalWords: string[] = []
+  // Each language keeps its own stream of heard words.
+  const finalWords: Record<string, string[]> = {}
   window.bar.onSpeechText((msg) => {
     const heard = msg.text.split(/\s+/).filter(Boolean)
+    const done = finalWords[msg.lang] ?? []
     if (msg.type === 'final') {
-      finalWords = [...finalWords, ...heard].slice(-10)
-      onWords(finalWords)
+      finalWords[msg.lang] = [...done, ...heard].slice(-10)
+      onWords(finalWords[msg.lang])
     } else {
-      onWords([...finalWords, ...heard].slice(-10))
+      onWords([...done, ...heard].slice(-10))
     }
   })
 

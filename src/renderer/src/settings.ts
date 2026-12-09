@@ -9,7 +9,7 @@ export interface Settings {
   voiceLang: string
 }
 
-const KEY = 'prompterbar.settings.v1'
+const KEY = 'prompterbar.settings.v2'
 
 export const defaults: Settings = {
   script:
@@ -20,13 +20,16 @@ export const defaults: Settings = {
   hidden: true,
   mirror: false,
   followVoice: false,
-  voiceLang: 'en'
+  voiceLang: 'auto'
 }
 
 export function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults
+    if (raw) return { ...defaults, ...JSON.parse(raw) }
+    // Carry over settings from v0.1–0.3, switching voice to Auto.
+    const old = localStorage.getItem('prompterbar.settings.v1')
+    return old ? { ...defaults, ...JSON.parse(old), voiceLang: 'auto' } : defaults
   } catch {
     return defaults
   }

@@ -6,7 +6,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
-- **Follows your voice, in English and Arabic**: the script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer. A voice pack downloads once, the first time you use it: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
+- **Follows your voice, in English and Arabic, even in one script**: Auto mode listens for every language your script uses. The script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer. A voice pack downloads once, the first time you use it: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
 - Or smooth auto-scroll at a fixed speed
 - Adjustable text size and background
 - Arabic and other right-to-left scripts work out of the box

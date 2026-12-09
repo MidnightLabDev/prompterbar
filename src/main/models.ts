@@ -74,38 +74,49 @@ async function ensureModel(lang: string, win: BrowserWindow | null): Promise<str
   }
 }
 
-let worker: Worker | null = null
+const workers = new Map<string, Worker>()
 
-function stopWorker(): void {
-  worker?.postMessage({ type: 'stop' })
-  const w = worker
-  worker = null
-  setTimeout(() => w?.terminate(), 2000)
+function stopWorkers(): void {
+  for (const w of workers.values()) {
+    w.postMessage({ type: 'stop' })
+    setTimeout(() => w.terminate(), 2000)
+  }
+  workers.clear()
+}
+
+function startWorker(lang: string, modelPath: string, getWin: () => BrowserWindow | null): Promise<Worker> {
+  const w = new Worker(join(__dirname, 'speechWorker.js'), {
+    workerData: { libDir: voskLibDir(), modelPath, sampleRate: SAMPLE_RATE }
+  })
+  return new Promise((resolve, reject) => {
+    w.on('message', (msg) => {
+      if (msg.type === 'ready') resolve(w)
+      else if (msg.type === 'error') reject(new Error(msg.message))
+      else getWin()?.webContents.send('speech-text', { ...msg, lang })
+    })
+    w.on('error', reject)
+  })
 }
 
 export function registerSpeechIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle('model-languages', () => Object.entries(MODELS).map(([id, m]) => ({ id, label: m.label, sizeMb: m.sizeMb })))
 
-  ipcMain.handle('speech-start', async (_e, lang: string) => {
-    stopWorker()
+  // Start one recogniser per language; the same microphone audio goes to all of them.
+  ipcMain.handle('speech-start', async (_e, langs: string[]) => {
+    stopWorkers()
     const win = getWin()
-    const modelPath = await ensureModel(lang, win)
-    const w = new Worker(join(__dirname, 'speechWorker.js'), {
-      workerData: { libDir: voskLibDir(), modelPath, sampleRate: SAMPLE_RATE }
-    })
-    worker = w
-    await new Promise<void>((resolve, reject) => {
-      w.on('message', (msg) => {
-        if (msg.type === 'ready') resolve()
-        else if (msg.type === 'error') reject(new Error(msg.message))
-        else getWin()?.webContents.send('speech-text', msg)
-      })
-      w.on('error', reject)
-    })
+    for (const lang of langs) {
+      const modelPath = await ensureModel(lang, win)
+      workers.set(lang, await startWorker(lang, modelPath, getWin))
+    }
     return SAMPLE_RATE
   })
 
-  ipcMain.on('speech-audio', (_e, pcm: ArrayBuffer) => worker?.postMessage({ type: 'audio', pcm }))
-  ipcMain.on('speech-stop', () => stopWorker())
-  app.on('before-quit', () => worker?.terminate())
+  ipcMain.on('speech-audio', (_e, pcm: ArrayBuffer) => {
+    for (const w of workers.values()) w.postMessage({ type: 'audio', pcm })
+  })
+  ipcMain.on('speech-stop', () => stopWorkers())
+  app.on('before-quit', () => {
+    for (const w of workers.values()) w.terminate()
+  })
 }

@@ -10,10 +10,10 @@ contextBridge.exposeInMainWorld('bar', {
   recenter: () => ipcRenderer.send('recenter'),
   quit: () => ipcRenderer.send('quit'),
   languages: (): Promise<{ id: string; label: string; sizeMb: number }[]> => ipcRenderer.invoke('model-languages'),
-  speechStart: (lang: string): Promise<number> => ipcRenderer.invoke('speech-start', lang),
+  speechStart: (langs: string[]): Promise<number> => ipcRenderer.invoke('speech-start', langs),
   speechAudio: (pcm: ArrayBuffer) => ipcRenderer.send('speech-audio', pcm),
   speechStop: () => ipcRenderer.send('speech-stop'),
-  onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string }) => void) => {
+  onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string; lang: string }) => void) => {
     ipcRenderer.removeAllListeners('speech-text')
     ipcRenderer.on('speech-text', (_e, msg) => cb(msg))
   },

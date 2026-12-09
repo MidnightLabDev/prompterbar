@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { load, save, Settings } from './settings'
 import { advance, tokenise } from './follow'
-import { startListening, VoiceHandle } from './voice'
+import { languagesFor, startListening, VoiceHandle } from './voice'
 
 type Mode = 'edit' | 'prompt'
 
@@ -81,11 +81,13 @@ export default function App() {
   useEffect(() => {
     if (!(playing && s.followVoice)) return
     let cancelled = false
+    const langs = languagesFor(s.script, s.voiceLang)
     startListening(
-      s.voiceLang,
+      langs,
       (heard) => {
         const next = advance(words, posRef.current, heard)
-        if (next !== posRef.current) {
+        // With two languages listening at once, only move forward, so the quiet one can't pull you back.
+        if (next !== posRef.current && (langs.length === 1 || next > posRef.current)) {
           posRef.current = next
           setWordPos(next)
         }
@@ -106,7 +108,7 @@ export default function App() {
       voice.current = null
       setVoiceStatus('')
     }
-  }, [playing, s.followVoice, s.voiceLang, words])
+  }, [playing, s.followVoice, s.voiceLang, words, s.script])
 
   useEffect(() => {
     window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? `Downloading voice pack… ${pct}%` : 'Loading voice pack…'))
@@ -187,6 +189,7 @@ export default function App() {
           <label style={{ opacity: s.followVoice ? 1 : 0.4 }}>
             Voice language{' '}
             <select value={s.voiceLang} onChange={(e) => update({ voiceLang: e.target.value })}>
+              <option value="auto">Auto (matches your script)</option>
               <option value="en">English (40 MB)</option>
               <option value="ar">العربية Arabic (318 MB)</option>
             </select>
