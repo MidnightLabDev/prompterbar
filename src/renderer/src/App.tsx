@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { load, save, Settings } from './settings'
+import { advance, tokenise } from './follow'
+import { startListening, VoiceHandle } from './voice'
 
 type Mode = 'edit' | 'prompt'
 
@@ -13,6 +15,14 @@ export default function App() {
   const last = useRef<number | null>(null)
   const sRef = useRef(s)
   sRef.current = s
+
+  // Voice-follow state
+  const { tokens, words } = useMemo(() => tokenise(s.script), [s.script])
+  const [wordPos, setWordPos] = useState(0)
+  const posRef = useRef(0)
+  const [voiceStatus, setVoiceStatus] = useState('')
+  const voice = useRef<VoiceHandle | null>(null)
+  const wordEls = useRef<(HTMLSpanElement | null)[]>([])
 
   const update = (patch: Partial<Settings>) =>
     setS((prev) => {
@@ -41,9 +51,17 @@ export default function App() {
     const tick = (t: number) => {
       if (last.current !== null) {
         const dt = (t - last.current) / 1000
-        offset.current += sRef.current.speed * dt
         const el = scroller.current
-        if (el) {
+        if (sRef.current.followVoice) {
+          const target = wordEls.current[posRef.current] ?? wordEls.current[posRef.current - 1]
+          if (el && target) {
+            const goal = Math.max(0, target.offsetTop - el.clientHeight / 2 + target.offsetHeight / 2)
+            offset.current += (goal - offset.current) * Math.min(1, dt * 4)
+          }
+        } else {
+          offset.current += sRef.current.speed * dt
+        }
+        if (el && !sRef.current.followVoice) {
           const max = el.scrollHeight - el.clientHeight
           if (offset.current >= max) {
             offset.current = max
@@ -59,7 +77,44 @@ export default function App() {
     return () => cancelAnimationFrame(frame)
   }, [playing])
 
+  // Listen to the microphone while prompting in voice-follow mode.
+  useEffect(() => {
+    if (!(playing && s.followVoice)) return
+    let cancelled = false
+    startListening(
+      s.voiceLang,
+      (heard) => {
+        const next = advance(words, posRef.current, heard)
+        if (next !== posRef.current) {
+          posRef.current = next
+          setWordPos(next)
+        }
+      },
+      (st) => !cancelled && setVoiceStatus(st)
+    )
+      .then((h) => {
+        if (cancelled) h.stop()
+        else voice.current = h
+      })
+      .catch((err) => {
+        setVoiceStatus(`Voice-follow unavailable: ${err?.message ?? err}`)
+        setPlaying(false)
+      })
+    return () => {
+      cancelled = true
+      voice.current?.stop()
+      voice.current = null
+      setVoiceStatus('')
+    }
+  }, [playing, s.followVoice, s.voiceLang, words])
+
+  useEffect(() => {
+    window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? `Downloading voice pack… ${pct}%` : 'Loading voice pack…'))
+  }, [])
+
   const start = () => {
+    posRef.current = 0
+    setWordPos(0)
     offset.current = 0
     setMode('prompt')
     setTimeout(() => {
@@ -69,6 +124,8 @@ export default function App() {
   }
 
   const restart = () => {
+    posRef.current = 0
+    setWordPos(0)
     offset.current = 0
     applyOffset()
   }
@@ -85,6 +142,7 @@ export default function App() {
       if (action === 'faster') changeSpeed(5)
       if (action === 'slower') changeSpeed(-5)
       if (action === 'restart') restart()
+      if (action === 'toggle-voice') update({ followVoice: !sRef.current.followVoice })
       if (action === 'toggle-edit') {
         setPlaying(false)
         setMode((m) => (m === 'edit' ? 'prompt' : 'edit'))
@@ -122,7 +180,11 @@ export default function App() {
           <label>
             Size <input type="range" min={16} max={64} value={s.fontSize} onChange={(e) => update({ fontSize: +e.target.value })} />
           </label>
-          <label>
+          <label className="check">
+            <input type="checkbox" checked={s.followVoice} onChange={(e) => update({ followVoice: e.target.checked })} />
+            Follow my voice (English)
+          </label>
+          <label style={{ opacity: s.followVoice ? 0.4 : 1 }}>
             Speed <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
           </label>
           <label>
@@ -143,7 +205,7 @@ export default function App() {
           <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
         </div>
 
-        <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+H hide</div>
+        <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V voice · Ctrl+Alt+H hide</div>
       </div>
     )
   }
@@ -159,15 +221,33 @@ export default function App() {
           style={{ fontSize: s.fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}
         >
           <div className="pad" />
-          {s.script}
+          {tokens.map((tk, i) =>
+            tk.word < 0 ? (
+              tk.text
+            ) : (
+              <span
+                key={i}
+                ref={(el) => (wordEls.current[tk.word] = el)}
+                className={s.followVoice && tk.word < wordPos ? 'said' : undefined}
+              >
+                {tk.text}
+              </span>
+            )
+          )}
           <div className="pad" />
         </div>
       </div>
+      {s.followVoice && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
       <div className="mini">
         <button className="icon" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚' : '▶'}</button>
-        <button className="icon" onClick={() => changeSpeed(-5)}>−</button>
-        <span className="speed">{s.speed}</span>
-        <button className="icon" onClick={() => changeSpeed(5)}>+</button>
+        {!s.followVoice && (
+          <>
+            <button className="icon" onClick={() => changeSpeed(-5)}>−</button>
+            <span className="speed">{s.speed}</span>
+            <button className="icon" onClick={() => changeSpeed(5)}>+</button>
+          </>
+        )}
+        <button className="icon" title="Follow my voice" onClick={() => update({ followVoice: !s.followVoice })}>{s.followVoice ? '🎙' : '⏱'}</button>
         <button className="icon" onClick={restart} title="Back to start">↺</button>
         <button className="icon" onClick={() => { setPlaying(false); setMode('edit') }} title="Edit script">✎</button>
       </div>

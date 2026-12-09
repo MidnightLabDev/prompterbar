@@ -5,6 +5,8 @@ export interface Settings {
   opacity: number // 0.3 - 1
   hidden: boolean // hidden from screen share
   mirror: boolean
+  followVoice: boolean // scroll with the speaker's voice instead of a fixed speed
+  voiceLang: string
 }
 
 const KEY = 'prompterbar.settings.v1'
@@ -16,7 +18,9 @@ export const defaults: Settings = {
   speed: 40,
   opacity: 0.85,
   hidden: true,
-  mirror: false
+  mirror: false,
+  followVoice: false,
+  voiceLang: 'en'
 }
 
 export function load(): Settings {

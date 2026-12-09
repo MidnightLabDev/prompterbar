@@ -1,5 +1,8 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, screen } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, screen, session } from 'electron'
 import { join } from 'path'
+import { registerModelIpc, registerModelScheme, serveModels } from './models'
+
+registerModelScheme()
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -57,7 +60,8 @@ function registerShortcuts(): void {
     'CommandOrControl+Alt+Up': 'faster',
     'CommandOrControl+Alt+Down': 'slower',
     'CommandOrControl+Alt+R': 'restart',
-    'CommandOrControl+Alt+E': 'toggle-edit'
+    'CommandOrControl+Alt+E': 'toggle-edit',
+    'CommandOrControl+Alt+V': 'toggle-voice'
   }
   for (const [key, action] of Object.entries(keys)) globalShortcut.register(key, () => send(action))
   globalShortcut.register('CommandOrControl+Alt+H', () => {
@@ -87,6 +91,10 @@ ipcMain.on('recenter', () => {
 ipcMain.on('quit', () => app.quit())
 
 app.whenReady().then(() => {
+  // Allow the microphone (used only for voice-follow, processed on this computer).
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
+  serveModels()
+  registerModelIpc(() => win)
   createWindow()
   registerShortcuts()
 })

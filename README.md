@@ -2,17 +2,19 @@
 
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
-## Features (v0.1)
+## Features (v0.2)
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
-- Smooth auto-scroll with adjustable speed, text size and background
+- **Follows your voice**: the script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer; a 40 MB English voice pack downloads once, the first time you turn it on
+- Or smooth auto-scroll at a fixed speed
+- Adjustable text size and background
 - Arabic and other right-to-left scripts work out of the box
 - Mirror mode for glass teleprompter rigs
 - Global shortcuts, so you never have to click it during a call
 - Your script is saved automatically on your computer, with no account and no cloud
 
-Coming next: the script follows your voice (offline, including Arabic), AI script writing with your own API key, and a Mac version.
+Coming next: voice-follow in Arabic, AI script writing with your own API key, and a Mac version.
 
 ## Shortcuts
 
@@ -22,6 +24,7 @@ Coming next: the script follows your voice (offline, including Arabic), AI scrip
 | Ctrl+Alt+↑ / ↓ | Faster / slower |
 | Ctrl+Alt+R | Back to the start |
 | Ctrl+Alt+E | Switch between edit and prompt |
+| Ctrl+Alt+V | Voice-follow on / off |
 | Ctrl+Alt+H | Hide / show the bar |
 
 ## Run it from source (Windows, Git Bash)
@@ -42,6 +45,10 @@ npm run dist
 ```
 
 The installer and a portable `.exe` land in the `dist/` folder.
+
+## Credits
+
+Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0) via [vosk-browser](https://github.com/ccoreilly/vosk-browser).
 
 ## Licence
 

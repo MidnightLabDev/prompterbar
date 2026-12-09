@@ -9,6 +9,8 @@ declare global {
       setClickThrough: (on: boolean) => void
       recenter: () => void
       quit: () => void
+      ensureModel: (lang: string) => Promise<string>
+      onModelProgress: (cb: (pct: number) => void) => void
     }
   }
 }
