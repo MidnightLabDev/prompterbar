@@ -62,6 +62,23 @@ npm run dist
 
 The installer and a portable `.exe` land in the `dist/` folder.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [MidnightLabDev](https://github.com/MidnightLabDev)
+- Approvers: [MidnightLabDev](https://github.com/MidnightLabDev)
+
+Every release is built from this repository by GitHub Actions, and each signing request is approved by hand.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, and checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates.
+
+## Uninstall
+
+Windows: Settings → Apps → Installed apps → PrompterBar → Uninstall. Mac: drag PrompterBar from Applications to the Bin.
+
 ## Credits
 
 Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2).
