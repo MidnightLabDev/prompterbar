@@ -9,7 +9,11 @@ declare global {
       setClickThrough: (on: boolean) => void
       recenter: () => void
       quit: () => void
-      ensureModel: (lang: string) => Promise<string>
+      languages: () => Promise<{ id: string; label: string; sizeMb: number }[]>
+      speechStart: (lang: string) => Promise<number>
+      speechAudio: (pcm: ArrayBuffer) => void
+      speechStop: () => void
+      onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string }) => void) => void
       onModelProgress: (cb: (pct: number) => void) => void
     }
   }

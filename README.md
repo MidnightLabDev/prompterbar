@@ -6,7 +6,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
-- **Follows your voice**: the script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer; a 40 MB English voice pack downloads once, the first time you turn it on
+- **Follows your voice, in English and Arabic**: the script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer. A voice pack downloads once, the first time you use it: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
 - Or smooth auto-scroll at a fixed speed
 - Adjustable text size and background
 - Arabic and other right-to-left scripts work out of the box
@@ -14,7 +14,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 - Global shortcuts, so you never have to click it during a call
 - Your script is saved automatically on your computer, with no account and no cloud
 
-Coming next: voice-follow in Arabic, AI script writing with your own API key, and a Mac version.
+Coming next: AI script writing with your own API key, more voice languages, and a Mac version.
 
 ## Shortcuts
 
@@ -48,7 +48,7 @@ The installer and a portable `.exe` land in the `dist/` folder.
 
 ## Credits
 
-Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0) via [vosk-browser](https://github.com/ccoreilly/vosk-browser).
+Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT).
 
 ## Licence
 

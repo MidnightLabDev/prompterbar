@@ -1,56 +1,44 @@
-import { createModel } from 'vosk-browser'
-
-type Model = Awaited<ReturnType<typeof createModel>>
+// Microphone capture. The audio goes to the offline speech engine in the main process.
 
 export interface VoiceHandle {
   stop: () => void
 }
-
-let model: Model | null = null
-let modelLang = ''
 
 export async function startListening(
   lang: string,
   onWords: (words: string[]) => void,
   onStatus: (status: string) => void
 ): Promise<VoiceHandle> {
-  if (!model || modelLang !== lang) {
-    onStatus('Getting the voice pack ready…')
-    const url = await window.bar.ensureModel(lang)
-    onStatus('Loading voice pack…')
-    model?.terminate()
-    model = await createModel(url)
-    modelLang = lang
-  }
+  onStatus('Getting the voice pack ready…')
+  const rate = await window.bar.speechStart(lang)
+
+  let finalWords: string[] = []
+  window.bar.onSpeechText((msg) => {
+    const heard = msg.text.split(/\s+/).filter(Boolean)
+    if (msg.type === 'final') {
+      finalWords = [...finalWords, ...heard].slice(-10)
+      onWords(finalWords)
+    } else {
+      onWords([...finalWords, ...heard].slice(-10))
+    }
+  })
 
   const stream = await navigator.mediaDevices.getUserMedia({
     video: false,
     audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 }
   })
-  const ctx = new AudioContext()
-  const recognizer = new model.KaldiRecognizer(ctx.sampleRate)
-
-  let finalWords: string[] = []
-  recognizer.on('result', (msg: any) => {
-    const text: string = msg?.result?.text ?? ''
-    if (text) {
-      finalWords = [...finalWords, ...text.split(/\s+/)].slice(-10)
-      onWords(finalWords)
-    }
-  })
-  recognizer.on('partialresult', (msg: any) => {
-    const partial: string = msg?.result?.partial ?? ''
-    if (partial) onWords([...finalWords, ...partial.split(/\s+/)].slice(-10))
-  })
-
+  // Chromium resamples the mic to the rate the speech engine wants.
+  const ctx = new AudioContext({ sampleRate: rate })
   const source = ctx.createMediaStreamSource(stream)
   const node = ctx.createScriptProcessor(4096, 1, 1)
   node.onaudioprocess = (e) => {
-    try {
-      recognizer.acceptWaveform(e.inputBuffer)
-    } catch {
-      /* ignore a dropped chunk */
+    const f32 = e.inputBuffer.getChannelData(0)
+    const i16 = new Int16Array(f32.length)
+    for (let i = 0; i < f32.length; i++) {
+      const v = Math.max(-1, Math.min(1, f32[i]))
+      i16[i] = v < 0 ? v * 0x8000 : v * 0x7fff
     }
+    window.bar.speechAudio(i16.buffer)
   }
   source.connect(node)
   node.connect(ctx.destination)
@@ -61,8 +49,8 @@ export async function startListening(
       node.disconnect()
       source.disconnect()
       stream.getTracks().forEach((t) => t.stop())
-      recognizer.remove()
       ctx.close()
+      window.bar.speechStop()
     }
   }
 }

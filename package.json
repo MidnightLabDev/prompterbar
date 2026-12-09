@@ -1,7 +1,7 @@
 {
   "name": "prompterbar",
   "productName": "PrompterBar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
   "main": "out/main/index.js",
   "license": "MIT",
@@ -10,7 +10,8 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "dist": "electron-vite build && electron-builder --win"
+    "dist": "electron-vite build && electron-builder --win",
+    "postinstall": "node scripts/fetch-vosk.mjs"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
@@ -23,9 +24,10 @@
     "vite": "^5.4.11"
   },
   "dependencies": {
+    "extract-zip": "^2.0.1",
+    "koffi": "^3.5.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "vosk-browser": "^0.0.8"
+    "react-dom": "^18.3.1"
   },
   "build": {
     "appId": "dev.midnightlab.prompterbar",
@@ -45,6 +47,18 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/vosk",
+        "to": "vosk",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

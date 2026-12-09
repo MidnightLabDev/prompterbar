@@ -1,8 +1,6 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, screen, session } from 'electron'
 import { join } from 'path'
-import { registerModelIpc, registerModelScheme, serveModels } from './models'
-
-registerModelScheme()
+import { registerSpeechIpc } from './models'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -93,8 +91,7 @@ ipcMain.on('quit', () => app.quit())
 app.whenReady().then(() => {
   // Allow the microphone (used only for voice-follow, processed on this computer).
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
-  serveModels()
-  registerModelIpc(() => win)
+  registerSpeechIpc(() => win)
   createWindow()
   registerShortcuts()
 })

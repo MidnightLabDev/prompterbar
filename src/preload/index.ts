@@ -9,7 +9,14 @@ contextBridge.exposeInMainWorld('bar', {
   setClickThrough: (on: boolean) => ipcRenderer.send('set-click-through', on),
   recenter: () => ipcRenderer.send('recenter'),
   quit: () => ipcRenderer.send('quit'),
-  ensureModel: (lang: string): Promise<string> => ipcRenderer.invoke('model-ensure', lang),
+  languages: (): Promise<{ id: string; label: string; sizeMb: number }[]> => ipcRenderer.invoke('model-languages'),
+  speechStart: (lang: string): Promise<number> => ipcRenderer.invoke('speech-start', lang),
+  speechAudio: (pcm: ArrayBuffer) => ipcRenderer.send('speech-audio', pcm),
+  speechStop: () => ipcRenderer.send('speech-stop'),
+  onSpeechText: (cb: (msg: { type: 'partial' | 'final'; text: string }) => void) => {
+    ipcRenderer.removeAllListeners('speech-text')
+    ipcRenderer.on('speech-text', (_e, msg) => cb(msg))
+  },
   onModelProgress: (cb: (pct: number) => void) => {
     ipcRenderer.on('model-progress', (_e, pct: number) => cb(pct))
   }

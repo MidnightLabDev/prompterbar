@@ -182,7 +182,14 @@ export default function App() {
           </label>
           <label className="check">
             <input type="checkbox" checked={s.followVoice} onChange={(e) => update({ followVoice: e.target.checked })} />
-            Follow my voice (English)
+            Follow my voice
+          </label>
+          <label style={{ opacity: s.followVoice ? 1 : 0.4 }}>
+            Voice language{' '}
+            <select value={s.voiceLang} onChange={(e) => update({ voiceLang: e.target.value })}>
+              <option value="en">English (40 MB)</option>
+              <option value="ar">العربية Arabic (318 MB)</option>
+            </select>
           </label>
           <label style={{ opacity: s.followVoice ? 0.4 : 1 }}>
             Speed <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
