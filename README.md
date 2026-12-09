@@ -2,19 +2,26 @@
 
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
-## Features (v0.2)
+## Features (v0.5)
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
 - Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
-- **Follows your voice, in English and Arabic, even in one script**: Auto mode listens for every language your script uses. The script moves as you talk and waits when you pause or ad-lib. Speech runs offline on your computer. A voice pack downloads once, the first time you use it: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
-- Or smooth auto-scroll at a fixed speed
-- Adjustable text size and background
+- Three ways to scroll:
+  - **Manual**: smooth scrolling at the speed you set
+  - **Talk**: scrolls while you speak and pauses when you stop. Works in any language
+  - **Voice**: follows the exact words you say, in English and Arabic, even when one script mixes both. Speech runs offline on your computer. Voice packs download once: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
+- Pick your microphone, with a live level meter
+- Saved scripts library: keep as many scripts as you like, and open or drop in .txt, .md and Word (.docx) files
+- Jump points: start a line with `#` and jump between sections with Ctrl+Alt+← / →
+- 3, 5 or 10 second countdown before scrolling starts
+- Dark, light and high-contrast themes, adjustable text size and background
+- Drag and resize the bar anywhere; it remembers where you left it (⌖ puts it back under the camera)
 - Arabic and other right-to-left scripts work out of the box
 - Mirror mode for glass teleprompter rigs
 - Global shortcuts, so you never have to click it during a call
-- Your script is saved automatically on your computer, with no account and no cloud
+- Everything is saved on your computer, with no account and no cloud
 
-Coming next: AI script writing with your own API key, more voice languages, and a Mac version.
+Coming next: one-click installer, auto-update, AI script writing with your own API key, and a Mac version.
 
 ## Shortcuts
 
@@ -22,9 +29,10 @@ Coming next: AI script writing with your own API key, more voice languages, and 
 | --- | --- |
 | Ctrl+Alt+Space | Play / pause |
 | Ctrl+Alt+↑ / ↓ | Faster / slower |
+| Ctrl+Alt+← / → | Previous / next jump point |
 | Ctrl+Alt+R | Back to the start |
 | Ctrl+Alt+E | Switch between edit and prompt |
-| Ctrl+Alt+V | Voice-follow on / off |
+| Ctrl+Alt+V | Switch scroll mode (Manual, Talk, Voice) |
 | Ctrl+Alt+H | Hide / show the bar |
 
 ## Run it from source (Windows, Git Bash)
@@ -48,7 +56,7 @@ The installer and a portable `.exe` land in the `dist/` folder.
 
 ## Credits
 
-Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT).
+Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2).
 
 ## Licence
 

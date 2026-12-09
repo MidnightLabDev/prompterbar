@@ -1,12 +1,51 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, screen, session } from 'electron'
+import { app, BrowserWindow, globalShortcut, ipcMain, Rectangle, screen, session } from 'electron'
 import { join } from 'path'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { registerSpeechIpc } from './models'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
-const EDIT_SIZE = { width: 640, height: 480 }
+const EDIT_SIZE = { width: 700, height: 600 }
 
 let win: BrowserWindow | null = null
+let currentMode: 'edit' | 'prompt' = 'edit'
+
+// Remember where the bar was placed and how big it was, separately for each mode.
+type Saved = Partial<Record<'edit' | 'prompt', Rectangle>>
+const boundsFile = (): string => join(app.getPath('userData'), 'window.json')
+function readBounds(): Saved {
+  try {
+    return existsSync(boundsFile()) ? JSON.parse(readFileSync(boundsFile(), 'utf8')) : {}
+  } catch {
+    return {}
+  }
+}
+function writeBounds(b: Saved): void {
+  try {
+    writeFileSync(boundsFile(), JSON.stringify(b))
+  } catch {
+    /* not critical */
+  }
+}
+function onScreen(r: Rectangle): boolean {
+  const area = screen.getDisplayMatching(r).workArea
+  return r.x + 40 < area.x + area.width && r.x + r.width - 40 > area.x && r.y >= area.y - 10 && r.y + 20 < area.y + area.height
+}
+function boundsFor(mode: 'edit' | 'prompt'): Rectangle {
+  const saved = readBounds()[mode]
+  if (saved && onScreen(saved)) return saved
+  const size = mode === 'edit' ? EDIT_SIZE : PROMPT_SIZE
+  return { ...size, ...topCenter(size.width) }
+}
+let saveTimer: NodeJS.Timeout | null = null
+function rememberBounds(): void {
+  if (!win) return
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    if (!win) return
+    writeBounds({ ...readBounds(), [currentMode]: win.getBounds() })
+  }, 400)
+}
 
 function topCenter(width: number): { x: number; y: number } {
   // Sit right under the webcam: top-centre of the main screen.
@@ -15,10 +54,10 @@ function topCenter(width: number): { x: number; y: number } {
 }
 
 function createWindow(): void {
-  const pos = topCenter(EDIT_SIZE.width)
   win = new BrowserWindow({
-    ...EDIT_SIZE,
-    ...pos,
+    ...boundsFor('edit'),
+    minWidth: 320,
+    minHeight: 90,
     frame: false,
     transparent: true,
     resizable: true,
@@ -37,6 +76,9 @@ function createWindow(): void {
   // Float above full-screen apps such as Zoom and Teams.
   win.setAlwaysOnTop(true, 'screen-saver')
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+
+  win.on('moved', rememberBounds)
+  win.on('resized', rememberBounds)
 
   // Hide this window from screen share and recordings (Windows 10 2004+ / macOS).
   win.setContentProtection(true)
@@ -59,7 +101,9 @@ function registerShortcuts(): void {
     'CommandOrControl+Alt+Down': 'slower',
     'CommandOrControl+Alt+R': 'restart',
     'CommandOrControl+Alt+E': 'toggle-edit',
-    'CommandOrControl+Alt+V': 'toggle-voice'
+    'CommandOrControl+Alt+V': 'toggle-voice',
+    'CommandOrControl+Alt+Right': 'next-mark',
+    'CommandOrControl+Alt+Left': 'prev-mark'
   }
   for (const [key, action] of Object.entries(keys)) globalShortcut.register(key, () => send(action))
   globalShortcut.register('CommandOrControl+Alt+H', () => {
@@ -70,27 +114,25 @@ function registerShortcuts(): void {
 
 ipcMain.on('set-mode', (_e, mode: 'edit' | 'prompt') => {
   if (!win) return
-  const size = mode === 'edit' ? EDIT_SIZE : PROMPT_SIZE
-  const [, currentY] = win.getPosition()
-  const [currentW] = win.getSize()
-  const width = Math.max(currentW, 360)
-  const { x } = topCenter(width)
-  win.setBounds({ x, y: currentY, width, height: size.height })
+  currentMode = mode
+  win.setBounds(boundsFor(mode))
 })
 
 ipcMain.on('set-protection', (_e, on: boolean) => win?.setContentProtection(on))
 ipcMain.on('set-click-through', (_e, on: boolean) => win?.setIgnoreMouseEvents(on, { forward: true }))
 ipcMain.on('recenter', () => {
   if (!win) return
-  const [w] = win.getSize()
-  const { x, y } = topCenter(w)
-  win.setPosition(x, y)
+  const saved = readBounds()
+  delete saved[currentMode]
+  writeBounds(saved)
+  win.setBounds(boundsFor(currentMode))
 })
 ipcMain.on('quit', () => app.quit())
 
 app.whenReady().then(() => {
   // Allow the microphone (used only for voice-follow, processed on this computer).
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'media'))
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media')
   registerSpeechIpc(() => win)
   createWindow()
   registerShortcuts()

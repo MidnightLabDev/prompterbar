@@ -1,3 +1,5 @@
+import { micConstraints } from './mic'
+
 // Microphone capture. The audio goes to the offline speech engine in the main process.
 
 export interface VoiceHandle {
@@ -15,6 +17,7 @@ export function languagesFor(script: string, choice: string): string[] {
 
 export async function startListening(
   langs: string[],
+  micId: string,
   onWords: (words: string[]) => void,
   onStatus: (status: string) => void
 ): Promise<VoiceHandle> {
@@ -36,7 +39,7 @@ export async function startListening(
 
   const stream = await navigator.mediaDevices.getUserMedia({
     video: false,
-    audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 }
+    audio: micConstraints(micId)
   })
   // Chromium resamples the mic to the rate the speech engine wants.
   const ctx = new AudioContext({ sampleRate: rate })

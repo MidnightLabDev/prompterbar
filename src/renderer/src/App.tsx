@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { load, save, Settings } from './settings'
+import { load, save, ScrollMode, Settings } from './settings'
 import { advance, tokenise } from './follow'
 import { languagesFor, startListening, VoiceHandle } from './voice'
+import { listMics, MicMeter, startMeter } from './mic'
+import { loadScripts, newId, readScriptFile, saveScripts, Script, titleOf } from './scripts'
 
 type Mode = 'edit' | 'prompt'
+
+const MODES: { id: ScrollMode; label: string; tip: string }[] = [
+  { id: 'manual', label: 'Manual', tip: 'Scrolls at a fixed speed' },
+  { id: 'talk', label: 'Talk', tip: 'Scrolls while you speak, pauses when you stop. Any language.' },
+  { id: 'voice', label: 'Voice', tip: 'Follows the exact words you say (English and Arabic)' }
+]
 
 export default function App() {
   const [s, setS] = useState<Settings>(load)
   const [mode, setMode] = useState<Mode>('edit')
   const [playing, setPlaying] = useState(false)
+  const [count, setCount] = useState(0) // countdown number on screen
+  const [error, setError] = useState('')
 
   const scroller = useRef<HTMLDivElement>(null)
   const offset = useRef(0) // how far the script has scrolled, in px
@@ -16,20 +26,133 @@ export default function App() {
   const sRef = useRef(s)
   sRef.current = s
 
-  // Voice-follow state
+  const update = useCallback(
+    (patch: Partial<Settings>) =>
+      setS((prev) => {
+        const next = { ...prev, ...patch }
+        save(next)
+        return next
+      }),
+    []
+  )
+
+  // ---------- Saved scripts library ----------
+  const [library, setLibrary] = useState<Script[]>(() => {
+    const list = loadScripts()
+    if (list.length) return list
+    const first = { id: newId(), title: titleOf(s.script), text: s.script, updated: Date.now() }
+    saveScripts([first])
+    return [first]
+  })
+  useEffect(() => {
+    if (!library.some((x) => x.id === s.currentId)) {
+      const pick = library[0]
+      update({ currentId: pick.id, script: pick.text })
+    }
+  }, [])
+
+  const setLib = (list: Script[]) => {
+    saveScripts(list)
+    setLibrary(list)
+  }
+  const editScript = (text: string) => {
+    update({ script: text })
+    setLib(library.map((x) => (x.id === s.currentId ? { ...x, text, title: titleOf(text), updated: Date.now() } : x)))
+  }
+  const addScript = (text = '', title?: string) => {
+    const item = { id: newId(), title: title ?? titleOf(text), text, updated: Date.now() }
+    setLib([item, ...library])
+    update({ currentId: item.id, script: text })
+  }
+  const pickScript = (id: string) => {
+    const item = library.find((x) => x.id === id)
+    if (item) update({ currentId: id, script: item.text })
+  }
+  const deleteScript = () => {
+    if (!confirm('Delete this script?')) return
+    const rest = library.filter((x) => x.id !== s.currentId)
+    if (rest.length) {
+      setLib(rest)
+      update({ currentId: rest[0].id, script: rest[0].text })
+    } else {
+      const blank = { id: newId(), title: 'Untitled script', text: '', updated: Date.now() }
+      setLib([blank])
+      update({ currentId: blank.id, script: '' })
+    }
+  }
+  const fileInput = useRef<HTMLInputElement>(null)
+  const openFile = async (file?: File | null) => {
+    if (!file) return
+    try {
+      const text = await readScriptFile(file)
+      addScript(text, file.name.replace(/\.(txt|md|docx)$/i, ''))
+      setError('')
+    } catch (e: any) {
+      setError(e?.message ?? String(e))
+    }
+  }
+
+  // ---------- Words, jump points, voice-follow ----------
   const { tokens, words } = useMemo(() => tokenise(s.script), [s.script])
+  // Lines that start with # are jump points.
+  const { markerWords, markerSet } = useMemo(() => {
+    const list: number[] = []
+    const inMarker = new Set<number>()
+    let lineStart = true
+    let marking = false
+    for (const tk of tokens) {
+      if (tk.word < 0) {
+        if (tk.text.includes('\n')) {
+          lineStart = true
+          marking = false
+        }
+        continue
+      }
+      if (lineStart && tk.text.startsWith('#')) {
+        list.push(tk.word)
+        marking = true
+      }
+      if (marking) inMarker.add(tk.word)
+      lineStart = false
+    }
+    return { markerWords: list, markerSet: inMarker }
+  }, [tokens])
+
   const [wordPos, setWordPos] = useState(0)
   const posRef = useRef(0)
   const [voiceStatus, setVoiceStatus] = useState('')
   const voice = useRef<VoiceHandle | null>(null)
   const wordEls = useRef<(HTMLSpanElement | null)[]>([])
 
-  const update = (patch: Partial<Settings>) =>
-    setS((prev) => {
-      const next = { ...prev, ...patch }
-      save(next)
-      return next
+  // ---------- Microphone level (meter, glow, Talk mode) ----------
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([])
+  const [level, setLevel] = useState(0)
+  const lastVoiceAt = useRef(0)
+  const [testMic, setTestMic] = useState(false)
+  const meterOn = (mode === 'edit' && testMic) || (mode === 'prompt' && playing && s.scrollMode !== 'manual')
+
+  useEffect(() => {
+    listMics().then(setMics).catch(() => setMics([]))
+  }, [])
+
+  useEffect(() => {
+    if (!meterOn) {
+      setLevel(0)
+      return
+    }
+    let meter: MicMeter | null = null
+    let stopped = false
+    startMeter(s.micId, (l) => {
+      setLevel(l)
+      if (l > sRef.current.talkGate) lastVoiceAt.current = performance.now()
     })
+      .then((m) => (stopped ? m.stop() : (meter = m)))
+      .catch((e) => setError(`Microphone: ${e?.message ?? e}`))
+    return () => {
+      stopped = true
+      meter?.stop()
+    }
+  }, [meterOn, s.micId])
 
   // Keep window protection in sync with the setting.
   useEffect(() => window.bar?.setProtection(s.hidden), [s.hidden])
@@ -41,7 +164,7 @@ export default function App() {
     if (scroller.current) scroller.current.scrollTop = offset.current
   }
 
-  // Smooth scrolling loop.
+  // ---------- Smooth scrolling loop ----------
   useEffect(() => {
     if (!playing) {
       last.current = null
@@ -50,18 +173,20 @@ export default function App() {
     let frame = 0
     const tick = (t: number) => {
       if (last.current !== null) {
-        const dt = (t - last.current) / 1000
+        const dt = Math.min(0.1, (t - last.current) / 1000)
         const el = scroller.current
-        if (sRef.current.followVoice) {
+        const m = sRef.current.scrollMode
+        if (m === 'voice') {
           const target = wordEls.current[posRef.current] ?? wordEls.current[posRef.current - 1]
           if (el && target) {
             const goal = Math.max(0, target.offsetTop - el.clientHeight / 2 + target.offsetHeight / 2)
             offset.current += (goal - offset.current) * Math.min(1, dt * 4)
           }
         } else {
-          offset.current += sRef.current.speed * dt
+          const speaking = m === 'manual' || performance.now() - lastVoiceAt.current < 700
+          if (speaking) offset.current += sRef.current.speed * dt
         }
-        if (el && !sRef.current.followVoice) {
+        if (el && m !== 'voice') {
           const max = el.scrollHeight - el.clientHeight
           if (offset.current >= max) {
             offset.current = max
@@ -77,13 +202,14 @@ export default function App() {
     return () => cancelAnimationFrame(frame)
   }, [playing])
 
-  // Listen to the microphone while prompting in voice-follow mode.
+  // ---------- Voice-follow: listen while prompting ----------
   useEffect(() => {
-    if (!(playing && s.followVoice)) return
+    if (!(playing && s.scrollMode === 'voice')) return
     let cancelled = false
     const langs = languagesFor(s.script, s.voiceLang)
     startListening(
       langs,
+      s.micId,
       (heard) => {
         const next = advance(words, posRef.current, heard)
         // With two languages listening at once, only move forward, so the quiet one can't pull you back.
@@ -108,11 +234,42 @@ export default function App() {
       voice.current = null
       setVoiceStatus('')
     }
-  }, [playing, s.followVoice, s.voiceLang, words, s.script])
+  }, [playing, s.scrollMode, s.voiceLang, s.micId, words, s.script])
 
   useEffect(() => {
     window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? `Downloading voice pack… ${pct}%` : 'Loading voice pack…'))
   }, [])
+
+  // ---------- Start, countdown, restart, jump ----------
+  const countTimer = useRef<number | null>(null)
+  const cancelCountdown = () => {
+    if (countTimer.current) clearInterval(countTimer.current)
+    countTimer.current = null
+    setCount(0)
+  }
+  const play = (withCountdown: boolean) => {
+    cancelCountdown()
+    const n = withCountdown ? sRef.current.countdown : 0
+    if (!n) return setPlaying(true)
+    setCount(n)
+    let left = n
+    countTimer.current = window.setInterval(() => {
+      left -= 1
+      if (left <= 0) {
+        cancelCountdown()
+        setPlaying(true)
+      } else setCount(left)
+    }, 1000)
+  }
+  const playingRef = useRef(playing)
+  playingRef.current = playing
+  const countRef = useRef(count)
+  countRef.current = count
+  const togglePlay = () => {
+    if (countRef.current) return cancelCountdown()
+    if (playingRef.current) setPlaying(false)
+    else play(offset.current < 1) // count down only when starting from the top
+  }
 
   const start = () => {
     posRef.current = 0
@@ -121,7 +278,7 @@ export default function App() {
     setMode('prompt')
     setTimeout(() => {
       applyOffset()
-      setPlaying(true)
+      play(true)
     }, 400)
   }
 
@@ -132,25 +289,53 @@ export default function App() {
     applyOffset()
   }
 
+  const jump = (dir: 1 | -1) => {
+    const el = scroller.current
+    if (!el || !markerWords.length) return
+    const goalOf = (w: number) => {
+      const span = wordEls.current[w]
+      return span ? Math.max(0, span.offsetTop - el.clientHeight / 2 + span.offsetHeight / 2) : 0
+    }
+    const list = markerWords.map((w) => ({ w, goal: goalOf(w) }))
+    const target = dir > 0 ? list.find((m) => m.goal > offset.current + 4) : [...list].reverse().find((m) => m.goal < offset.current - 4)
+    if (!target) return
+    offset.current = target.goal
+    posRef.current = target.w
+    setWordPos(target.w)
+    applyOffset()
+  }
+  const jumpRef = useRef(jump)
+  jumpRef.current = jump
+
   const changeSpeed = useCallback((delta: number) => {
     const next = Math.min(200, Math.max(5, sRef.current.speed + delta))
     update({ speed: next })
   }, [])
 
+  const cycleMode = () => {
+    const order: ScrollMode[] = ['manual', 'talk', 'voice']
+    update({ scrollMode: order[(order.indexOf(sRef.current.scrollMode) + 1) % order.length] })
+  }
+
   // Global keyboard shortcuts come from the main process.
+  const shortcutRef = useRef<(a: string) => void>(() => {})
+  shortcutRef.current = (action: string) => {
+    if (action === 'toggle-play') togglePlay()
+    if (action === 'faster') changeSpeed(5)
+    if (action === 'slower') changeSpeed(-5)
+    if (action === 'restart') restart()
+    if (action === 'toggle-voice') cycleMode()
+    if (action === 'next-mark') jumpRef.current(1)
+    if (action === 'prev-mark') jumpRef.current(-1)
+    if (action === 'toggle-edit') {
+      setPlaying(false)
+      cancelCountdown()
+      setMode((m) => (m === 'edit' ? 'prompt' : 'edit'))
+    }
+  }
   useEffect(() => {
-    window.bar?.onShortcut((action) => {
-      if (action === 'toggle-play') setPlaying((p) => !p)
-      if (action === 'faster') changeSpeed(5)
-      if (action === 'slower') changeSpeed(-5)
-      if (action === 'restart') restart()
-      if (action === 'toggle-voice') update({ followVoice: !sRef.current.followVoice })
-      if (action === 'toggle-edit') {
-        setPlaying(false)
-        setMode((m) => (m === 'edit' ? 'prompt' : 'edit'))
-      }
-    })
-  }, [changeSpeed])
+    window.bar?.onShortcut((action) => shortcutRef.current(action))
+  }, [])
 
   // Mouse wheel nudges the script while prompting.
   const onWheel = (e: React.WheelEvent) => {
@@ -158,11 +343,13 @@ export default function App() {
     applyOffset()
   }
 
-  const bg = `rgba(12, 12, 14, ${s.opacity})`
+  const shellStyle = { ['--alpha' as any]: s.opacity }
+  const themeClass = `theme-${s.theme}`
 
+  // ---------- Edit view ----------
   if (mode === 'edit') {
     return (
-      <div className="shell" style={{ background: bg }}>
+      <div className={`shell ${themeClass}`} style={shellStyle}>
         <div className="titlebar">
           <span className="brand">PrompterBar</span>
           <div className="spacer" />
@@ -170,35 +357,103 @@ export default function App() {
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>
 
+        <div className="controls library">
+          <select className="grow" value={s.currentId} onChange={(e) => pickScript(e.target.value)} title="Your saved scripts">
+            {library.map((x) => (
+              <option key={x.id} value={x.id}>{x.title}</option>
+            ))}
+          </select>
+          <button className="ghost" onClick={() => addScript('')}>＋ New</button>
+          <button className="ghost" onClick={() => fileInput.current?.click()}>Open file…</button>
+          <button className="ghost" onClick={deleteScript} title="Delete this script">🗑</button>
+          <input ref={fileInput} type="file" accept=".txt,.md,.docx" hidden onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
+
         <textarea
           className="editor"
           dir="auto"
           value={s.script}
-          placeholder="Paste your script here…"
-          onChange={(e) => update({ script: e.target.value })}
+          placeholder="Paste your script here, or drop a .txt or .docx file. Start a line with # to make a jump point."
+          onChange={(e) => editScript(e.target.value)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            if (e.dataTransfer.files.length) {
+              e.preventDefault()
+              openFile(e.dataTransfer.files[0])
+            }
+          }}
         />
+        {error && <div className="error" onClick={() => setError('')}>{error}</div>}
+
+        <div className="controls">
+          <div className="segmented" role="radiogroup" aria-label="Scrolling">
+            {MODES.map((m) => (
+              <button key={m.id} title={m.tip} className={s.scrollMode === m.id ? 'on' : ''} onClick={() => update({ scrollMode: m.id })}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {s.scrollMode === 'voice' ? (
+            <label>
+              Language
+              <select value={s.voiceLang} onChange={(e) => update({ voiceLang: e.target.value })}>
+                <option value="auto">Auto (matches your script)</option>
+                <option value="en">English (40 MB)</option>
+                <option value="ar">العربية Arabic (318 MB)</option>
+              </select>
+            </label>
+          ) : (
+            <label>
+              Speed <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
+            </label>
+          )}
+          {s.scrollMode === 'talk' && (
+            <label title="How loud counts as talking">
+              Sensitivity <input type="range" min={5} max={60} value={Math.round((0.65 - s.talkGate) * 100)} onChange={(e) => update({ talkGate: 0.65 - +e.target.value / 100 })} />
+            </label>
+          )}
+        </div>
+
+        <div className="controls">
+          <label className="grow">
+            Mic
+            <select className="grow" value={s.micId} onChange={(e) => update({ micId: e.target.value })}>
+              <option value="">System default</option>
+              {mics.map((m) => (
+                <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
+              ))}
+            </select>
+          </label>
+          <button className={testMic ? 'ghost on' : 'ghost'} onClick={() => setTestMic((v) => !v)}>{testMic ? 'Stop test' : 'Test mic'}</button>
+          <div className="meter" title="Mic level. The line marks where Talk mode starts moving.">
+            <div className="fill" style={{ width: `${Math.round(level * 100)}%`, background: level > s.talkGate ? 'var(--ok)' : 'var(--muted)' }} />
+            <div className="gate" style={{ left: `${Math.round(s.talkGate * 100)}%` }} />
+          </div>
+        </div>
 
         <div className="controls">
           <label>
-            Size <input type="range" min={16} max={64} value={s.fontSize} onChange={(e) => update({ fontSize: +e.target.value })} />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={s.followVoice} onChange={(e) => update({ followVoice: e.target.checked })} />
-            Follow my voice
-          </label>
-          <label style={{ opacity: s.followVoice ? 1 : 0.4 }}>
-            Voice language{' '}
-            <select value={s.voiceLang} onChange={(e) => update({ voiceLang: e.target.value })}>
-              <option value="auto">Auto (matches your script)</option>
-              <option value="en">English (40 MB)</option>
-              <option value="ar">العربية Arabic (318 MB)</option>
-            </select>
-          </label>
-          <label style={{ opacity: s.followVoice ? 0.4 : 1 }}>
-            Speed <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
+            Size <input type="range" min={16} max={72} value={s.fontSize} onChange={(e) => update({ fontSize: +e.target.value })} />
           </label>
           <label>
             Background <input type="range" min={30} max={100} value={Math.round(s.opacity * 100)} onChange={(e) => update({ opacity: +e.target.value / 100 })} />
+          </label>
+          <label>
+            Theme
+            <select value={s.theme} onChange={(e) => update({ theme: e.target.value as Settings['theme'] })}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="contrast">High contrast</option>
+            </select>
+          </label>
+          <label>
+            Countdown
+            <select value={s.countdown} onChange={(e) => update({ countdown: +e.target.value })}>
+              <option value={0}>Off</option>
+              <option value={3}>3 s</option>
+              <option value={5}>5 s</option>
+              <option value={10}>10 s</option>
+            </select>
           </label>
         </div>
 
@@ -215,21 +470,20 @@ export default function App() {
           <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
         </div>
 
-        <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V voice · Ctrl+Alt+H hide</div>
+        <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+H hide</div>
       </div>
     )
   }
 
+  // ---------- Prompt view ----------
+  const glow = s.scrollMode !== 'manual' && playing ? level : 0
   return (
-    <div className="shell prompt" style={{ background: bg }}>
-      <div className="dragstrip" />
+    <div className={`shell prompt ${themeClass}`} style={shellStyle}>
+      <div className="dragstrip" title="Drag to move" />
+      <div className="glow" style={{ opacity: Math.min(1, glow * 1.4), transform: `scaleX(${0.2 + glow * 0.8})` }} />
       <div className="reading-line" />
       <div className="scroller" ref={scroller} onWheel={onWheel}>
-        <div
-          className="script"
-          dir="auto"
-          style={{ fontSize: s.fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}
-        >
+        <div className="script" dir="auto" style={{ fontSize: s.fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}>
           <div className="pad" />
           {tokens.map((tk, i) =>
             tk.word < 0 ? (
@@ -238,7 +492,7 @@ export default function App() {
               <span
                 key={i}
                 ref={(el) => (wordEls.current[tk.word] = el)}
-                className={s.followVoice && tk.word < wordPos ? 'said' : undefined}
+                className={[s.scrollMode === 'voice' && tk.word < wordPos ? 'said' : '', markerSet.has(tk.word) ? 'marker' : ''].join(' ').trim() || undefined}
               >
                 {tk.text}
               </span>
@@ -247,19 +501,29 @@ export default function App() {
           <div className="pad" />
         </div>
       </div>
-      {s.followVoice && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
+      {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
+      {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
+      {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}
       <div className="mini">
-        <button className="icon" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚' : '▶'}</button>
-        {!s.followVoice && (
+        <button className="icon" onClick={togglePlay} title="Play / pause">{playing || count ? '❚❚' : '▶'}</button>
+        {s.scrollMode !== 'voice' && (
           <>
             <button className="icon" onClick={() => changeSpeed(-5)}>−</button>
             <span className="speed">{s.speed}</span>
             <button className="icon" onClick={() => changeSpeed(5)}>+</button>
           </>
         )}
-        <button className="icon" title="Follow my voice" onClick={() => update({ followVoice: !s.followVoice })}>{s.followVoice ? '🎙' : '⏱'}</button>
+        {markerWords.length > 0 && (
+          <>
+            <button className="icon" onClick={() => jump(-1)} title="Previous jump point">⤒</button>
+            <button className="icon" onClick={() => jump(1)} title="Next jump point">⤓</button>
+          </>
+        )}
+        <button className="icon" title={`Mode: ${s.scrollMode}. Click to switch.`} onClick={cycleMode}>
+          {s.scrollMode === 'manual' ? '⏱' : s.scrollMode === 'talk' ? '💬' : '🎙'}
+        </button>
         <button className="icon" onClick={restart} title="Back to start">↺</button>
-        <button className="icon" onClick={() => { setPlaying(false); setMode('edit') }} title="Edit script">✎</button>
+        <button className="icon" onClick={() => { setPlaying(false); cancelCountdown(); setMode('edit') }} title="Edit script">✎</button>
       </div>
     </div>
   )

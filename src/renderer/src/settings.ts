@@ -1,35 +1,51 @@
+export type ScrollMode = 'manual' | 'talk' | 'voice'
+export type Theme = 'dark' | 'light' | 'contrast'
+
 export interface Settings {
-  script: string
+  script: string // text of the script being edited / read
+  currentId: string // which saved script it is
   fontSize: number // px
-  speed: number // pixels per second
+  speed: number // pixels per second (Manual and Talk)
   opacity: number // 0.3 - 1
   hidden: boolean // hidden from screen share
   mirror: boolean
-  followVoice: boolean // scroll with the speaker's voice instead of a fixed speed
-  voiceLang: string
+  scrollMode: ScrollMode // Manual: fixed speed · Talk: moves while you speak · Voice: follows your words
+  voiceLang: string // 'auto' | 'en' | 'ar'
+  micId: string // '' = system default microphone
+  talkGate: number // 0-1, how loud counts as speaking in Talk mode
+  countdown: number // seconds before scrolling starts (0 = off)
+  theme: Theme
 }
 
-const KEY = 'prompterbar.settings.v2'
+const KEY = 'prompterbar.settings.v3'
 
 export const defaults: Settings = {
   script:
-    'Paste your script here.\n\nPrompterBar sits right under your webcam, so you can read while looking at the camera.\n\nIt stays hidden when you share your screen.\n\nيدعم العربية أيضاً — اكتب نصك هنا.',
+    '# Welcome\nPaste your script here.\n\nPrompterBar sits right under your webcam, so you can read while looking at the camera.\n\nIt stays hidden when you share your screen.\n\n# بالعربية\nيدعم العربية أيضاً — اكتب نصك هنا.',
+  currentId: '',
   fontSize: 28,
   speed: 40,
   opacity: 0.85,
   hidden: true,
   mirror: false,
-  followVoice: false,
-  voiceLang: 'auto'
+  scrollMode: 'manual',
+  voiceLang: 'auto',
+  micId: '',
+  talkGate: 0.25,
+  countdown: 3,
+  theme: 'dark'
 }
 
 export function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) return { ...defaults, ...JSON.parse(raw) }
-    // Carry over settings from v0.1–0.3, switching voice to Auto.
-    const old = localStorage.getItem('prompterbar.settings.v1')
-    return old ? { ...defaults, ...JSON.parse(old), voiceLang: 'auto' } : defaults
+    // Carry over settings from earlier versions.
+    const old = localStorage.getItem('prompterbar.settings.v2') ?? localStorage.getItem('prompterbar.settings.v1')
+    if (!old) return defaults
+    const o = JSON.parse(old)
+    const { followVoice, ...rest } = o
+    return { ...defaults, ...rest, scrollMode: followVoice ? 'voice' : 'manual', voiceLang: o.voiceLang ?? 'auto' }
   } catch {
     return defaults
   }
