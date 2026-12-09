@@ -60,5 +60,10 @@
         ]
       }
     ]
+  },
+  "allowScripts": {
+    "electron": true,
+    "esbuild": true,
+    "koffi": true
   }
 }
