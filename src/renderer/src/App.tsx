@@ -6,9 +6,11 @@ import { listMics, MicMeter, startMeter } from './mic'
 import { loadScripts, newId, readScriptFile, saveScripts, Script, titleOf } from './scripts'
 import AiPanel from './AiPanel'
 import RecapsView from './RecapsView'
+import PeopleView from './PeopleView'
+import { dueLabel, isOverdue } from './peopleFormat'
 import { clock, startRecording, stopRecording, useElapsed, useRecording } from './recorder'
 import { transcribe } from './transcriber'
-import type { WhisperInfo } from './env'
+import type { PersonPage, WhisperInfo } from './env'
 
 type Mode = 'edit' | 'prompt'
 
@@ -25,8 +27,17 @@ export default function App() {
   const [count, setCount] = useState(0) // countdown number on screen
   const [error, setError] = useState('')
   const [showAi, setShowAi] = useState(false)
-  const [tab, setTab] = useState<'script' | 'recaps'>('script')
+  const [tab, setTab] = useState<'script' | 'recaps' | 'people'>('script')
   const [recapOpen, setRecapOpen] = useState<string | null>(null)
+  const [personOpen, setPersonOpen] = useState<string | null>(null)
+  const openRecap = (id: string) => {
+    setRecapOpen(id)
+    setTab('recaps')
+  }
+  const openPerson = (id: string) => {
+    setPersonOpen(id)
+    setTab('people')
+  }
   const [whisper, setWhisper] = useState<WhisperInfo | null>(null)
   const recording = useRecording()
   const elapsed = useElapsed(recording)
@@ -378,6 +389,22 @@ export default function App() {
   const toggleRecordRef = useRef(toggleRecord)
   toggleRecordRef.current = toggleRecord
 
+  // ---------- Pinned person: their open items on the prompter ----------
+  const [pinned, setPinned] = useState<PersonPage | null>(null)
+  const loadPinned = () => {
+    if (!s.pinnedPerson || !window.bar?.people) return setPinned(null)
+    window.bar.people
+      .get(s.pinnedPerson)
+      .then((g) => {
+        setPinned(g)
+        if (!g) update({ pinnedPerson: '' })
+      })
+      .catch(() => setPinned(null))
+  }
+  useEffect(loadPinned, [s.pinnedPerson, mode, tab])
+  const pinnedOpen = (pinned?.items ?? []).filter((x) => !x.done).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || (a.due ?? '9').localeCompare(b.due ?? '9'))
+  const markDone = (id: string) => window.bar.people.saveItem({ id, done: true }).then(loadPinned)
+
   // Global keyboard shortcuts come from the main process.
   const shortcutRef = useRef<(a: string) => void>(() => {})
   shortcutRef.current = (action: string) => {
@@ -420,6 +447,7 @@ export default function App() {
           <div className="segmented tabs">
             <button className={tab === 'script' ? 'on' : ''} onClick={() => setTab('script')}>Script</button>
             <button className={tab === 'recaps' ? 'on' : ''} onClick={() => setTab('recaps')}>Recaps</button>
+            <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>People</button>
           </div>
           <div className="spacer" />
           {recording && (
@@ -434,8 +462,11 @@ export default function App() {
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>
 
-        {tab === 'recaps' ? (
+        {tab === 'people' ? (
+          <PeopleView openId={personOpen} setOpenId={setPersonOpen} onOpenRecap={openRecap} pinned={s.pinnedPerson} setPinned={(id) => update({ pinnedPerson: id, showPinned: true })} />
+        ) : tab === 'recaps' ? (
           <RecapsView
+            onOpenPerson={openPerson}
             s={s}
             update={update}
             mics={mics}
@@ -460,6 +491,14 @@ export default function App() {
           <button className="ghost" onClick={deleteScript} title="Delete this script">🗑</button>
           <input ref={fileInput} type="file" accept=".txt,.md,.docx" hidden onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = '' }} />
         </div>
+
+        {pinned && (
+          <div className="pinned-line hint">
+            📌 <button className="link" dir="auto" onClick={() => openPerson(pinned.person.id)}>{pinned.person.name}</button>
+            {' '}· {pinnedOpen.length ? `${pinnedOpen.length} open item${pinnedOpen.length === 1 ? '' : 's'}, shown on the prompter` : 'nothing open'}
+            <button className="icon" title="Unpin" onClick={() => update({ pinnedPerson: '' })}>✕</button>
+          </div>
+        )}
 
         <textarea
           className="editor"
@@ -564,7 +603,7 @@ export default function App() {
 
           </>
         )}
-        {tab === 'recaps' && error && <div className="error" onClick={() => setError('')}>{error}</div>}
+        {tab !== 'script' && error && <div className="error" onClick={() => setError('')}>{error}</div>}
 
         {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
 
@@ -600,6 +639,19 @@ export default function App() {
         </div>
       </div>
       {recording && <div className="rec-dot" title="Recording this call. Ctrl+Alt+C to stop.">● REC {clock(elapsed)}</div>}
+      {pinned && s.showPinned && (
+        <div className="pin-card" title={`Open items with ${pinned.person.name}`}>
+          <div className="pin-head" dir="auto">📌 {pinned.person.name}</div>
+          {!pinnedOpen.length && <div className="pin-item">Nothing open</div>}
+          {pinnedOpen.slice(0, 4).map((it) => (
+            <label key={it.id} className={`pin-item${isOverdue(it) ? ' late' : ''}`} dir="auto">
+              <input type="checkbox" onChange={() => markDone(it.id)} />
+              <span><b>{it.owes === 'me' ? 'You:' : 'They:'}</b> {it.text}{dueLabel(it) ? ` · ${dueLabel(it)}` : ''}</span>
+            </label>
+          ))}
+          {pinnedOpen.length > 4 && <div className="pin-item">+{pinnedOpen.length - 4} more</div>}
+        </div>
+      )}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
       {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
       {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}
@@ -621,6 +673,9 @@ export default function App() {
         <button className="icon" title={`Mode: ${s.scrollMode}. Click to switch.`} onClick={cycleMode}>
           {s.scrollMode === 'manual' ? '⏱' : s.scrollMode === 'talk' ? '💬' : '🎙'}
         </button>
+        {pinned && (
+          <button className={s.showPinned ? 'icon on' : 'icon'} title={`${s.showPinned ? 'Hide' : 'Show'} ${pinned.person.name}'s open items`} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
+        )}
         <button className="icon" onClick={restart} title="Back to start">↺</button>
         <button className="icon" onClick={() => { setPlaying(false); cancelCountdown(); setMode('edit') }} title="Edit script">✎</button>
       </div>

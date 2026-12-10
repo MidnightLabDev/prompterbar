@@ -46,6 +46,20 @@ contextBridge.exposeInMainWorld('bar', {
     reveal: (id?: string) => ipcRenderer.send('recap-reveal', id),
     play: (id: string) => ipcRenderer.send('recap-play', id)
   },
+  people: {
+    list: (q: string) => ipcRenderer.invoke('people-list', q),
+    get: (id: string) => ipcRenderer.invoke('people-get', id),
+    save: (patch: any) => ipcRenderer.invoke('people-save', patch),
+    remove: (id: string) => ipcRenderer.invoke('people-delete', id),
+    merge: (keepId: string, otherId: string) => ipcRenderer.invoke('people-merge', keepId, otherId),
+    saveItem: (patch: any) => ipcRenderer.invoke('people-item-save', patch),
+    removeItem: (id: string) => ipcRenderer.invoke('people-item-delete', id),
+    forRecap: (recapId: string) => ipcRenderer.invoke('people-for-recap', recapId),
+    setRecap: (recapId: string, ids: string[]) => ipcRenderer.invoke('people-set-recap', recapId, ids),
+    dismiss: (recapId: string, personId: string) => ipcRenderer.invoke('people-dismiss', recapId, personId),
+    briefInput: (id: string) => ipcRenderer.invoke('people-brief-input', id),
+    saveFile: (name: string, text: string) => ipcRenderer.invoke('people-save-file', name, text)
+  },
   ai: {
     config: () => ipcRenderer.invoke('ai-config'),
     save: (patch: any) => ipcRenderer.invoke('ai-save', patch),

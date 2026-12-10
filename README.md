@@ -31,6 +31,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 - Everything is saved on your computer, with no account and no cloud
 
 - **Call recaps**: record a call, get a transcript made on your own computer, then a summary with decisions and action items (see below)
+- **People**: a page for each person you talk to, with your calls together, who owes what, and a nudge when you're due a catch-up (see below)
 
 ## Shortcuts
 
@@ -95,9 +96,26 @@ Recordings are kept in your PrompterBar folder (📁 opens it). On Windows: `%AP
 
 Mac: the speech engine is built into the Mac app by the release workflow. If a Mac build doesn't include it, the app says "Transcription on Mac coming soon" and still records.
 
+## People
+
+Open the **People** tab to keep a simple page for everyone you talk to.
+
+![A person page in PrompterBar](docs/screenshots/people.png)
+
+- **Add a person** with **＋ Add person**. Only the name is needed. Under ⚙ you can add their role, company, email and other names they go by (for example "Karim B." or their name in Arabic), so PrompterBar recognises them in your recaps.
+- **Link a call**: open a recap and use **People on this call** to pick someone or type a new name. PrompterBar also spots names it knows in the title, notes, transcript and summary and shows them with a **?**. Click ✓ to add them or ✕ if they weren't on the call. Nobody is added without your click.
+- **Who owes what**: each page has two lists, **You owe them** and **They owe you**. Action items from a recap summary are added automatically when the summary names the owner (or, for your own tasks, when they were the only person on the call). Add your own items too, set a due date, and tick them off. Overdue items turn red. Double-click an item to edit it, ⇄ moves it to the other list, ↗ opens the call it came from.
+- **Calls**: every call you linked, newest first. Click one to open the recap.
+- **Catch-ups**: under ⚙ pick how often you want to talk (every week, 2 weeks, 4 weeks, month or 3 months). People you're due to catch up with move to the top of the list. Each person shows when you last talked. Had a chat you didn't record? Press **✓ Talked today**.
+- **✨ Where we left off**: before your next call, press it for a short brief from your last few calls and open items, written in the language of your calls (English or Arabic). It uses the AI you set up, only when you press it, and works offline with Ollama. Without AI you get a quick brief: your last call, part of its summary and what's still open.
+- **During a call**: press 📌 on someone's page to show their open items in a corner of the prompter. 👤 on the prompter hides or shows them. Tick an item there to mark it done.
+- **Search** people by name, company, notes or to-do. **Export** a page with ⧉ MD (copy as Markdown) or **.md** (save a file).
+
+People are saved on your computer in your PrompterBar folder (Windows: `%APPDATA%\PrompterBar\people`). Links to calls are saved inside each recap.
+
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI or ✨ Summarize), sending that script, those notes or that transcript to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). Call recordings and transcripts stay on your computer and are never uploaded. Your key is encrypted with your system keychain and stored only on your computer.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI, ✨ Summarize or ✨ Where we left off), sending that script, those notes, that transcript, or a person's recent call summaries (or transcripts), your notes about them and their open items to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). Call recordings, transcripts and your people pages stay on your computer and are never uploaded. Your key is encrypted with your system keychain and stored only on your computer.
 
 ## Uninstall
 

@@ -38,6 +38,7 @@ export interface Recap {
   segments?: Segment[]
   summary?: string
   notes?: string
+  people?: string[] // ids of people on this call (see people.ts); older recaps have none
 }
 
 const root = (): string => app.getPath('userData')
@@ -50,14 +51,14 @@ const whisperDir = (): string => join(root(), 'whisper')
 const dirOf = (id: string): string => join(recapsDir(), id.replace(/[^\w-]/g, ''))
 const fileOf = (id: string): string => join(dirOf(id), 'recap.json')
 
-function read(id: string): Recap | null {
+export function read(id: string): Recap | null {
   try {
     return JSON.parse(readFileSync(fileOf(id), 'utf8'))
   } catch {
     return null
   }
 }
-function write(r: Recap): Recap {
+export function write(r: Recap): Recap {
   writeFileSync(fileOf(r.id), JSON.stringify(r, null, 1))
   return r
 }
@@ -244,13 +245,23 @@ function list(q = '') {
   return out.sort((a, b) => b.created - a.created)
 }
 
+/** Every recap, with its full text, for people matching and timelines. */
+export function allRecaps(): Recap[] {
+  const out: Recap[] = []
+  for (const id of readdirSync(recapsDir())) {
+    const r = read(id)
+    if (r) out.push(r)
+  }
+  return out
+}
+
 // ---------- Saving and PDF ----------
 
 function safeName(name: string): string {
   return (name || 'Recap').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'Recap'
 }
 
-async function saveAs(win: BrowserWindow | null, name: string, ext: string, data: string | Buffer): Promise<string | null> {
+export async function saveAs(win: BrowserWindow | null, name: string, ext: string, data: string | Buffer): Promise<string | null> {
   const opts = { defaultPath: join(app.getPath('documents'), `${safeName(name)}.${ext}`), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] }
   const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
   if (res.canceled || !res.filePath) return null

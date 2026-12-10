@@ -8,7 +8,7 @@ export interface AiConfig {
   hasKey: boolean
 }
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite' | 'recap'
+  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief'
   input: string
   tone?: string
   minutes?: number
@@ -36,6 +36,62 @@ export interface Recap {
   segments?: Segment[]
   summary?: string
   notes?: string
+  people?: string[]
+}
+export interface Person {
+  id: string
+  name: string
+  company?: string
+  role?: string
+  email?: string
+  notes?: string
+  aliases: string[]
+  cadence: number
+  lastManual?: number
+  created: number
+  updated: number
+}
+export interface PersonSummary extends Person {
+  calls: number
+  last?: number
+  days?: number
+  dueIn?: number
+  overdue: boolean
+  openMe: number
+  openThem: number
+  overdueItems: number
+}
+export interface ActionItem {
+  id: string
+  personId: string
+  text: string
+  owes: 'me' | 'them'
+  due?: string
+  dueText?: string
+  done: boolean
+  doneAt?: number
+  recapId?: string
+  key?: string
+  edited?: boolean
+  created: number
+}
+export interface PersonCall {
+  id: string
+  title: string
+  created: number
+  duration: number
+  language?: string
+  summary?: string
+  others: string[]
+}
+export interface PersonPage {
+  person: PersonSummary
+  calls: PersonCall[]
+  items: ActionItem[]
+}
+export interface RecapPeople {
+  linked: Person[]
+  suggestions: { id: string; name: string; count: number; as: string }[]
 }
 export interface WhisperInfo {
   supported: boolean
@@ -89,6 +145,20 @@ declare global {
         pdf: (id: string, name: string, html: string) => Promise<string | null>
         reveal: (id?: string) => void
         play: (id: string) => void
+      }
+      people: {
+        list: (q: string) => Promise<PersonSummary[]>
+        get: (id: string) => Promise<PersonPage | null>
+        save: (patch: Partial<Person>) => Promise<{ ok?: Person; error?: string }>
+        remove: (id: string) => Promise<boolean>
+        merge: (keepId: string, otherId: string) => Promise<Person | null>
+        saveItem: (patch: Partial<ActionItem>) => Promise<{ ok?: ActionItem; error?: string }>
+        removeItem: (id: string) => Promise<boolean>
+        forRecap: (recapId: string) => Promise<RecapPeople>
+        setRecap: (recapId: string, ids: string[]) => Promise<Recap | null>
+        dismiss: (recapId: string, personId: string) => Promise<void>
+        briefInput: (id: string) => Promise<{ input: string; language: string; mixed: boolean } | null>
+        saveFile: (name: string, text: string) => Promise<string | null>
       }
       ai: {
         config: () => Promise<AiConfig>

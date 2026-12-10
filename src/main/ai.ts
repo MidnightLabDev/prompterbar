@@ -183,7 +183,7 @@ async function stream(system: string, user: string, onText: (t: string) => void,
 
 // ---------- What each button asks for ----------
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite' | 'recap'
+  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief'
   input: string
   tone?: string // conversational | professional | energetic | calm | persuasive
   minutes?: number // target spoken length
@@ -221,6 +221,22 @@ One bullet per decision that was clearly agreed. If there were none, write one b
 One checkbox line per task: "- [ ] Task — Owner: name — Due: date". Leave out Owner or Due when the transcript does not say them. If there were none, write one bullet saying so.
 - No preamble and nothing after the last section.`
 
+// "Where we left off": a short brief before the next call with one person.
+const BRIEF_RULES = `You help someone get ready for their next call with a person they talk to regularly.
+You get their notes about the person, open action items and summaries or transcripts of their most recent calls.
+Rules:
+- Use only what is given. Never invent facts, names, dates or promises.
+- "I" / "You" in the input is the user; "Them" is the other side.
+- Be short: the user reads this in the minute before the call.
+- Output Markdown with exactly these sections:
+## Where we left off
+2 to 4 bullets: what the last call(s) were about and where things stand now.
+## Open items
+Bullets for what the user still owes them and what they still owe the user, overdue first. If none, one bullet saying so.
+## Bring up next
+2 or 3 bullets: questions or topics worth raising, based only on the input.
+- No preamble and nothing after the last section.`
+
 function recapLanguage(code?: string): string {
   if (!code || code === 'auto') return 'the same language as the transcript'
   const names: Record<string, string> = { en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', de: 'German', tr: 'Turkish', ur: 'Urdu', hi: 'Hindi' }
@@ -228,6 +244,14 @@ function recapLanguage(code?: string): string {
 }
 
 function build(job: AiJob): { system: string; user: string } {
+  if (job.task === 'brief') {
+    return {
+      system: BRIEF_RULES,
+      user: `Write the brief in ${recapLanguage(job.language)}, including the section headings.${job.tone === 'mixed' ? ' The calls switch between languages; use the language of the most recent call.' : ''}
+
+${job.input}`
+    }
+  }
   if (job.task === 'recap') {
     return {
       system: RECAP_RULES,

@@ -18,6 +18,8 @@ export interface Settings {
   recapModel: string // '' = best for this computer
   recapLang: string // 'auto' | 'en' | 'ar'
   recapCallAudio: boolean // also record the sound of the call (Windows)
+  pinnedPerson: string // person whose open items show on the prompter ('' = none)
+  showPinned: boolean // show them while prompting
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -39,7 +41,9 @@ export const defaults: Settings = {
   theme: 'dark',
   recapModel: '',
   recapLang: 'auto',
-  recapCallAudio: true
+  recapCallAudio: true,
+  pinnedPerson: '',
+  showPinned: true
 }
 
 export function load(): Settings {

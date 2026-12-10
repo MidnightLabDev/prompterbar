@@ -3,6 +3,7 @@ import type { Recap, WhisperInfo } from './env'
 import type { Settings } from './settings'
 import { clock, Recording, useElapsed } from './recorder'
 import { cancelTranscribe, clearError, onTranscribed, transcribe, useJob } from './transcriber'
+import RecapPeople from './RecapPeople'
 import { dateLine, isArabic, mdToHtml, toHtml, toMarkdown, toText, transcriptForAi, who } from './recapFormat'
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
   setOpenId: (id: string | null) => void
   info: WhisperInfo | null
   refreshInfo: () => void
+  onOpenPerson: (id: string) => void
 }
 
 const LANGS = [
@@ -60,7 +62,7 @@ export default function RecapsView(p: Props) {
       {showSettings && <TranscribeSettings s={s} update={update} info={info} onClose={() => setShowSettings(false)} />}
 
       {p.openId ? (
-        <RecapPage key={p.openId} id={p.openId} s={s} info={info} onBack={() => p.setOpenId(null)} refreshInfo={p.refreshInfo} />
+        <RecapPage key={p.openId} id={p.openId} s={s} info={info} onBack={() => p.setOpenId(null)} refreshInfo={p.refreshInfo} onOpenPerson={p.onOpenPerson} />
       ) : (
         <Library onOpen={p.setOpenId} recordingId={recording?.id ?? null} />
       )}
@@ -112,7 +114,14 @@ function TranscribeSettings({ s, update, info, onClose }: { s: Settings; update:
 function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; recordingId: string | null }) {
   const [q, setQ] = useState('')
   const [items, setItems] = useState<Recap[]>([])
+  const [names, setNames] = useState<Record<string, string>>({})
   const load = () => window.bar.recaps.list(q).then(setItems).catch(() => setItems([]))
+  useEffect(() => {
+    window.bar.people
+      ?.list('')
+      .then((l) => setNames(Object.fromEntries(l.map((x) => [x.id, x.name]))))
+      .catch(() => {})
+  }, [])
   useEffect(() => {
     const t = setTimeout(load, 150)
     return () => clearTimeout(t)
@@ -136,6 +145,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
               <div className="item-title" dir="auto">{r.title}</div>
               <div className="hint">
                 {dateLine(r)}
+                {r.people?.length ? ` · with ${r.people.map((x) => names[x]).filter(Boolean).join(', ')}` : ''}
                 {r.status === 'recording' ? ' · recording now' : r.status === 'transcribing' ? ' · transcribing' : r.status === 'done' ? (r.summary ? ' · summarised' : ' · transcribed') : ' · not transcribed yet'}
               </div>
             </div>
@@ -149,7 +159,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
   )
 }
 
-function RecapPage({ id, s, info, onBack, refreshInfo }: { id: string; s: Settings; info: WhisperInfo | null; onBack: () => void; refreshInfo: () => void }) {
+function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: string; s: Settings; info: WhisperInfo | null; onBack: () => void; refreshInfo: () => void; onOpenPerson: (id: string) => void }) {
   const [r, setR] = useState<Recap | null>(null)
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
@@ -243,6 +253,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo }: { id: string; s: Settin
         {r.channels === 2 ? ' · you + call audio' : ' · microphone'}
         {r.language ? ` · ${r.language === 'ar' ? 'Arabic' : r.language === 'en' ? 'English' : r.language}` : ''}
       </div>
+      <RecapPeople recapId={id} version={`${r.segments?.length ?? 0}|${r.summary?.length ?? 0}|${r.notes?.length ?? 0}|${r.title}`} onOpenPerson={onOpenPerson} />
 
       <div className="controls">
         {busy ? (

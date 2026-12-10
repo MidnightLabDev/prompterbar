@@ -118,3 +118,66 @@ button { font: inherit; cursor: pointer; border: none; border-radius: 8px; color
 .seg .who { flex: none; font-weight: 600; font-size: 12px; color: var(--soft); }
 .seg.you .who { color: var(--ok); }
 .seg.them .who { color: var(--accent); }
+
+/* People */
+.avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--hover); color: var(--soft); border: 1px solid var(--line); }
+.avatar.big { width: 28px; height: 28px; }
+.person-row.catchup-due { border-color: var(--accent); }
+.item-title .sub { font-weight: 400; color: var(--soft); font-size: 13px; }
+.counts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.badge { font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--soft); white-space: nowrap; }
+.badge.them { border-color: var(--ok); color: var(--ok); }
+.badge.late { border-color: #f87171; color: #f87171; }
+.hint .badge.due, span.badge.due, .badge.due { border: none; padding: 0; color: var(--accent); font-weight: 600; }
+.section-title { font-size: 12px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: 0.5px; }
+.section-title .hint { text-transform: none; letter-spacing: 0; font-weight: 400; margin-inline-start: 4px; }
+.owes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.owe-col { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+.todo { display: flex; align-items: center; gap: 6px; font-size: 13px; min-height: 24px; }
+.todo input[type='checkbox'] { accent-color: var(--accent); flex: none; }
+.todo .icon { font-size: 11px; padding: 2px 4px; opacity: 0; }
+.todo:hover .icon { opacity: 1; }
+.todo-text { overflow-wrap: anywhere; cursor: text; }
+.todo.done .todo-text { text-decoration: line-through; color: var(--muted); }
+.todo.late .todo-text { color: #f87171; }
+.todo .due { position: relative; flex: none; font-size: 11px; color: var(--soft); border: 1px solid var(--line); border-radius: 7px; padding: 0 6px; cursor: pointer; white-space: nowrap; }
+.todo .due.none { opacity: 0; }
+.todo:hover .due.none { opacity: 0.7; }
+.todo .due.late { border-color: #f87171; color: #f87171; font-weight: 600; }
+.todo .due input { position: absolute; inset: 0; width: 100%; opacity: 0; pointer-events: none; }
+.add-item { display: flex; gap: 4px; align-items: center; margin-top: 2px; }
+.add-item .field { font-size: 12px; padding: 3px 6px; }
+.field.date { width: 112px; font-size: 12px; flex: none; color-scheme: dark; }
+.theme-light .field.date { color-scheme: light; }
+button.link { background: none; padding: 0; color: var(--soft); font-size: 11px; text-decoration: underline; align-self: flex-start; }
+.timeline { display: flex; flex-direction: column; gap: 4px; }
+.timeline .when { flex: none; width: 92px; font-size: 12px; color: var(--soft); }
+.copyable { cursor: copy; }
+.person .controls label { display: flex; align-items: center; gap: 6px; }
+.panel .controls .field { min-width: 0; }
+
+/* People on a call */
+.recap-people { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12px; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 0 2px 0 8px; gap: 2px; font-size: 12px; }
+.chip button { background: none; color: inherit; padding: 1px 4px; font-size: 12px; }
+.chip-name { font-weight: 600; }
+.chip-x { color: var(--muted) !important; font-size: 10px !important; }
+.chip-ok { color: var(--ok) !important; font-weight: 700; }
+.chip.suggest { border-style: dashed; color: var(--soft); }
+.picker { position: relative; }
+.picker .field { width: 130px; font-size: 12px; padding: 2px 8px; border-radius: 12px; }
+.menu { position: absolute; top: calc(100% + 3px); inset-inline-start: 0; min-width: 200px; z-index: 20; display: flex; flex-direction: column; background: rgb(var(--bg)); border: 1px solid var(--line); border-radius: 8px; padding: 3px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+.menu button { background: none; text-align: start; padding: 5px 8px; font-size: 13px; border-radius: 6px; }
+.menu button:hover { background: var(--hover); }
+.menu .new { color: var(--accent); }
+
+/* Pinned person while prompting */
+.pinned-line { display: flex; align-items: center; gap: 4px; }
+.pinned-line .link { font-size: 11px; font-weight: 600; }
+.pin-card { position: absolute; top: 20px; right: 10px; z-index: 4; max-width: 38%; background: rgba(var(--bg), 0.92); border: 1px solid var(--line); border-radius: 9px; padding: 4px 8px; font-size: 11px; line-height: 1.35; color: var(--soft); }
+.pin-head { font-weight: 700; color: var(--fg); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin-item { display: flex; gap: 4px; align-items: flex-start; }
+.pin-item span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pin-item input { margin: 1px 0 0; accent-color: var(--accent); }
+.pin-item.late { color: #f87171; }
+.items > .item, .timeline > .item { flex: none; }
