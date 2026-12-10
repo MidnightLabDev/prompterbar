@@ -15,9 +15,8 @@ interface Stored {
   notionTranscript?: boolean
 }
 
-// The addresses can be pointed elsewhere for testing only.
-const NOTION = process.env.PROMPTERBAR_NOTION_API || 'https://api.notion.com'
-const LINEAR = process.env.PROMPTERBAR_LINEAR_API || 'https://api.linear.app/graphql'
+const NOTION = 'https://api.notion.com'
+const LINEAR = 'https://api.linear.app/graphql'
 
 const file = (): string => join(app.getPath('userData'), 'integrations.json')
 function read(): Stored {
