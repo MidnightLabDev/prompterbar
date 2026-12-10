@@ -72,3 +72,14 @@ export function clearError(): void {
   lastError = null
   emit()
 }
+
+/** Transcribe straight away when the engine and model are already on this computer (no surprise downloads). */
+export async function transcribeIfReady(id: string, model: string, language: string): Promise<boolean> {
+  const info = await window.bar.recaps.info()
+  const m = model || info.defaultModel
+  if (info.supported && info.engine?.downloaded && info.models.find((x) => x.id === m)?.downloaded) {
+    transcribe(id, m, language)
+    return true
+  }
+  return false
+}

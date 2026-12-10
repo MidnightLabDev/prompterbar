@@ -329,6 +329,52 @@ export function registerRecapIpc(getWin: () => BrowserWindow | null): void {
     writeSync(rec.fd, buf)
   })
   ipcMain.handle('rec-stop', () => stopRecording())
+
+  // Importing a recording you already have: the app decodes it and sends 16 kHz mono here in pieces.
+  const imports = new Map<string, number>() // id -> open file
+  ipcMain.handle('import-start', (_e, title: string, created: number, fileName: string) => {
+    const id = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15) + '-' + Math.random().toString(36).slice(2, 6)
+    mkdirSync(dirOf(id), { recursive: true })
+    const fd = openSync(join(dirOf(id), 'audio.wav'), 'w')
+    writeSync(fd, wavHeader(0, 1))
+    imports.set(id, fd)
+    const when = Number.isFinite(created) && created > 0 ? created : Date.now()
+    write({ id, title: String(title || 'Imported recording').slice(0, 200), created: when, duration: 0, channels: 1, status: 'recording', source: 'imported', notes: fileName ? `Imported from ${String(fileName).slice(0, 200)}` : undefined })
+    return id
+  })
+  ipcMain.on('import-chunk', (_e, id: string, pcm: ArrayBuffer | Uint8Array) => {
+    const fd = imports.get(id)
+    if (fd === undefined) return
+    const buf = ArrayBuffer.isView(pcm) ? Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength) : Buffer.from(pcm)
+    writeSync(fd, buf)
+  })
+  ipcMain.handle('import-reset', (_e, id: string) => {
+    const fd = imports.get(id)
+    if (fd === undefined) return false
+    closeSync(fd)
+    const nfd = openSync(join(dirOf(id), 'audio.wav'), 'w')
+    writeSync(nfd, wavHeader(0, 1))
+    imports.set(id, nfd)
+    return true
+  })
+  ipcMain.handle('import-finish', (_e, id: string) => {
+    const fd = imports.get(id)
+    if (fd === undefined) return null
+    imports.delete(id)
+    closeSync(fd)
+    const r = read(id)
+    if (!r) return null
+    r.duration = finishWav(join(dirOf(id), 'audio.wav'), 1)
+    r.status = 'recorded'
+    return write(r)
+  })
+  ipcMain.handle('import-cancel', (_e, id: string) => {
+    const fd = imports.get(id)
+    if (fd !== undefined) closeSync(fd)
+    imports.delete(id)
+    rmSync(dirOf(id), { recursive: true, force: true })
+    return true
+  })
   app.on('before-quit', () => stopRecording())
 
   ipcMain.handle('whisper-info', () => info())

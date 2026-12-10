@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { Recap, WhisperInfo } from './env'
 import type { Settings } from './settings'
 import { clock, Recording, useElapsed } from './recorder'
-import { cancelTranscribe, clearError, onTranscribed, transcribe, useJob } from './transcriber'
+import { cancelTranscribe, clearError, onTranscribed, transcribe, transcribeIfReady, useJob } from './transcriber'
+import { IMPORT_TYPES, importFile } from './importer'
 import RecapPeople from './RecapPeople'
 import { dateLine, isArabic, mdToHtml, toHtml, toMarkdown, toText, transcriptForAi, who } from './recapFormat'
 
@@ -31,8 +32,74 @@ export default function RecapsView(p: Props) {
   const [showSettings, setShowSettings] = useState(false)
   const isWin = window.bar?.platform === 'win32'
 
+  // ---------- Import recordings you already have ----------
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [imp, setImp] = useState<{ name: string; pct: number; label: string; left: number } | null>(null)
+  const [impError, setImpError] = useState('')
+  const [dragging, setDragging] = useState(false)
+  const impCtl = useRef<AbortController | null>(null)
+  const queue = useRef<File[]>([])
+  const runImports = async () => {
+    if (impCtl.current) return
+    let lastId = ''
+    while (queue.current.length) {
+      const f = queue.current.shift()!
+      const ctl = new AbortController()
+      impCtl.current = ctl
+      setImp({ name: f.name, pct: 0, label: 'Starting…', left: queue.current.length })
+      try {
+        const r = await importFile(f, (pct, label) => setImp({ name: f.name, pct, label, left: queue.current.length }), ctl.signal)
+        lastId = r.id
+        setImpError('')
+      } catch (e: any) {
+        if (e?.message === 'Cancelled') queue.current = []
+        else setImpError(`${f.name}: ${e?.message ?? e}`)
+      }
+    }
+    impCtl.current = null
+    setImp(null)
+    if (lastId) {
+      p.setOpenId(lastId)
+      transcribeIfReady(lastId, s.recapModel, s.recapLang).catch(() => {})
+    }
+  }
+  const addFiles = (files: FileList | File[] | null | undefined) => {
+    const list = [...(files ?? [])]
+    if (!list.length) return
+    queue.current.push(...list)
+    runImports()
+  }
+  // Dropping a file anywhere on the window must never open it in place of the app.
+  useEffect(() => {
+    const stop = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
+    }
+    window.addEventListener('dragover', stop)
+    window.addEventListener('drop', stop)
+    return () => {
+      window.removeEventListener('dragover', stop)
+      window.removeEventListener('drop', stop)
+    }
+  }, [])
+
   return (
-    <div className="recaps">
+    <div
+      className={dragging ? 'recaps dropping' : 'recaps'}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setDragging(false)
+        addFiles(e.dataTransfer.files)
+      }}
+    >
+      {dragging && <div className="drop-hint">Drop audio or video files to import them</div>}
       <div className="controls recbar">
         {recording ? (
           <button className="rec-btn on" onClick={p.onToggleRecord} title="Stop recording (Ctrl+Alt+C)">■ Stop <span className="mono">{clock(elapsed)}</span></button>
@@ -53,10 +120,22 @@ export default function RecapsView(p: Props) {
             <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
           ))}
         </select>
+        <button className="ghost" disabled={!!imp} title="Import a recording you already have: MP3, M4A, WAV, OGG, WebM, MP4 or MOV. You can also drag files here." onClick={() => fileInput.current?.click()}>⤓ Import</button>
+        <input ref={fileInput} type="file" multiple accept={IMPORT_TYPES} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
         <button className={showSettings ? 'icon on' : 'icon'} title="Transcription settings" onClick={() => { setShowSettings((v) => !v); p.refreshInfo() }}>⚙</button>
         <button className="icon" title="Open the folder where recaps are kept" onClick={() => window.bar.recaps.reveal()}>📁</button>
       </div>
       {recording?.note && <div className="hint warn">{recording.note}</div>}
+      {imp && (
+        <div className="progress import-progress">
+          <div className="controls">
+            <span className="grow hint" dir="auto">Importing {imp.name}{imp.left ? ` (+${imp.left} more)` : ''} · {imp.label}</span>
+            <button className="ghost" onClick={() => impCtl.current?.abort()}>Cancel</button>
+          </div>
+          <div className="bar"><div className="fill" style={{ width: `${imp.pct}%` }} /></div>
+        </div>
+      )}
+      {impError && <div className="error" onClick={() => setImpError('')}>{impError}</div>}
       <div className="hint">Recordings stay on this computer. Tell everyone on the call that you are recording; the law in many places requires it.</div>
 
       {showSettings && <TranscribeSettings s={s} update={update} info={info} onClose={() => setShowSettings(false)} />}
@@ -138,7 +217,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
     <div className="library-list">
       <input className="field" placeholder="Search titles, notes and transcripts" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="items">
-        {!items.length && <div className="empty hint">{q ? 'Nothing found.' : 'No recordings yet. Press ● Record when your call starts.'}</div>}
+        {!items.length && <div className="empty hint">{q ? 'Nothing found.' : 'No recordings yet. Press ● Record when your call starts, or drop a recording here to import it.'}</div>}
         {items.map((r) => (
           <div key={r.id} className="item" onClick={() => r.status !== 'recording' && onOpen(r.id)}>
             <div className="grow">
@@ -250,7 +329,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: str
       </div>
       <div className="hint">
         {dateLine(r)}
-        {r.channels === 2 ? ' · you + call audio' : ' · microphone'}
+        {r.source === 'imported' ? ' · imported' : r.channels === 2 ? ' · you + call audio' : ' · microphone'}
         {r.language ? ` · ${r.language === 'ar' ? 'Arabic' : r.language === 'en' ? 'English' : r.language}` : ''}
       </div>
       <RecapPeople recapId={id} version={`${r.segments?.length ?? 0}|${r.summary?.length ?? 0}|${r.notes?.length ?? 0}|${r.title}`} onOpenPerson={onOpenPerson} />

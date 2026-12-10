@@ -35,6 +35,11 @@ contextBridge.exposeInMainWorld('bar', {
     start: (channels: number, meta?: any) => ipcRenderer.invoke('rec-start', channels, meta),
     chunk: (pcm: ArrayBuffer) => ipcRenderer.send('rec-chunk', pcm),
     stop: () => ipcRenderer.invoke('rec-stop'),
+    importStart: (title: string, created: number, fileName: string) => ipcRenderer.invoke('import-start', title, created, fileName),
+    importChunk: (id: string, pcm: ArrayBuffer) => ipcRenderer.send('import-chunk', id, pcm),
+    importReset: (id: string) => ipcRenderer.invoke('import-reset', id),
+    importFinish: (id: string) => ipcRenderer.invoke('import-finish', id),
+    importCancel: (id: string) => ipcRenderer.invoke('import-cancel', id),
     info: () => ipcRenderer.invoke('whisper-info'),
     transcribe: (id: string, opts: any) => ipcRenderer.invoke('recap-transcribe', id, opts),
     cancel: () => ipcRenderer.send('recap-cancel'),
@@ -60,6 +65,17 @@ contextBridge.exposeInMainWorld('bar', {
     dismiss: (recapId: string, personId: string) => ipcRenderer.invoke('people-dismiss', recapId, personId),
     briefInput: (id: string) => ipcRenderer.invoke('people-brief-input', id),
     saveFile: (name: string, text: string) => ipcRenderer.invoke('people-save-file', name, text)
+  },
+  callDetect: {
+    config: (on: boolean, muted: string[]) => ipcRenderer.invoke('calldetect-config', on, muted),
+    onDetected: (cb: (a: any) => void) => {
+      ipcRenderer.removeAllListeners('call-detected')
+      ipcRenderer.on('call-detected', (_e, a) => cb(a))
+    },
+    onEnded: (cb: (a: any) => void) => {
+      ipcRenderer.removeAllListeners('call-ended')
+      ipcRenderer.on('call-ended', (_e, a) => cb(a))
+    }
   },
   calendar: {
     links: () => ipcRenderer.invoke('cal-links'),

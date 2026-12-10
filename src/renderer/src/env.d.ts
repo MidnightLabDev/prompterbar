@@ -122,6 +122,11 @@ export interface Meeting {
   attendees: MeetingAttendee[]
   calendar: string
 }
+export interface CallApp {
+  id: string
+  label: string
+  browser?: boolean
+}
 export interface WhisperInfo {
   supported: boolean
   platform: string
@@ -167,6 +172,11 @@ declare global {
         start: (channels: number, meta?: { title?: string; suggest?: string[] }) => Promise<string>
         chunk: (pcm: ArrayBuffer) => void
         stop: () => Promise<Recap | null>
+        importStart: (title: string, created: number, fileName: string) => Promise<string>
+        importChunk: (id: string, pcm: ArrayBuffer) => void
+        importReset: (id: string) => Promise<boolean>
+        importFinish: (id: string) => Promise<Recap | null>
+        importCancel: (id: string) => Promise<boolean>
         info: () => Promise<WhisperInfo>
         transcribe: (id: string, opts: { model?: string; language?: string }) => Promise<{ recap: Recap | null; error?: string }>
         cancel: () => void
@@ -189,6 +199,11 @@ declare global {
         dismiss: (recapId: string, personId: string) => Promise<void>
         briefInput: (id: string) => Promise<{ input: string; language: string; mixed: boolean } | null>
         saveFile: (name: string, text: string) => Promise<string | null>
+      }
+      callDetect: {
+        config: (on: boolean, muted: string[]) => Promise<{ supported: boolean; active: string[] }>
+        onDetected: (cb: (a: CallApp) => void) => void
+        onEnded: (cb: (a: CallApp) => void) => void
       }
       calendar: {
         links: () => Promise<CalendarLink[]>
