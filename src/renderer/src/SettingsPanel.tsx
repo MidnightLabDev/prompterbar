@@ -24,6 +24,7 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
       </div>
       <div className="recap-scroll">
         <CalendarSettings />
+        <CallSettings s={s} update={update} />
       </div>
     </div>
   )
@@ -95,6 +96,37 @@ function CalendarSettings() {
           <br />
           Treat this link like a password: anyone who has it can see your calendar. If it ever leaks, reset it in the same place and paste the new one here.
         </div>
+      )}
+    </section>
+  )
+}
+
+function CallSettings({ s, update }: { s: Settings; update: Props['update'] }) {
+  const platform = window.bar?.platform
+  return (
+    <section className="panel" id="set-calls">
+      <div className="section-title">Call detection</div>
+      {platform === 'win32' ? (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={s.callDetect} onChange={(e) => update({ callDetect: e.target.checked })} />
+            Ask me to record when a call starts (Zoom, Teams, Webex, Slack, Discord, Meet in your browser…)
+          </label>
+          <div className="hint">PrompterBar checks every few seconds which apps are using your microphone, the same list Windows shows in its privacy settings. It only asks; it never records by itself.</div>
+          {s.callMuted.length > 0 && (
+            <div className="recap-people">
+              <span className="hint">Not asking for:</span>
+              {s.callMuted.map((id) => (
+                <span key={id} className="chip">
+                  <span>{id}</span>
+                  <button className="chip-x" title={`Ask again for ${id}`} onClick={() => update({ callMuted: s.callMuted.filter((x) => x !== id) })}>✕</button>
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="hint">{platform === 'darwin' ? 'On Mac this is not available yet: macOS does not let apps see which other app is using the microphone without extra permissions. Press ● Record (Ctrl+Alt+C) when your call starts.' : 'Not available on this system.'}</div>
       )}
     </section>
   )

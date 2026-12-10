@@ -20,6 +20,8 @@ export interface Settings {
   recapCallAudio: boolean // also record the sound of the call (Windows)
   pinnedPerson: string // person whose open items show on the prompter ('' = none)
   showPinned: boolean // show them while prompting
+  callDetect: boolean // nudge to record when a call app starts using the microphone (Windows)
+  callMuted: string[] // call apps not to ask about
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -43,7 +45,9 @@ export const defaults: Settings = {
   recapLang: 'auto',
   recapCallAudio: true,
   pinnedPerson: '',
-  showPinned: true
+  showPinned: true,
+  callDetect: true,
+  callMuted: []
 }
 
 export function load(): Settings {

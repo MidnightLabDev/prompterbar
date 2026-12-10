@@ -10,7 +10,7 @@ import PeopleView from './PeopleView'
 import { dueLabel, isOverdue } from './peopleFormat'
 import { clock, startRecording, stopRecording, useElapsed, useRecording } from './recorder'
 import { transcribe } from './transcriber'
-import type { PersonPage, WhisperInfo } from './env'
+import type { CallApp, PersonPage, WhisperInfo } from './env'
 import MeetingPanel from './MeetingPanel'
 import SettingsPanel from './SettingsPanel'
 import { nextMeeting, untilText, useMeetings } from './meetings'
@@ -403,6 +403,36 @@ export default function App() {
   const toggleRecordRef = useRef(toggleRecord)
   toggleRecordRef.current = toggleRecord
 
+  // ---------- "Call started in Zoom — Record?" ----------
+  const [call, setCall] = useState<CallApp | null>(null)
+  const recordingRef = useRef(recording)
+  recordingRef.current = recording
+  useEffect(() => {
+    window.bar?.callDetect?.onDetected((a) => {
+      if (!recordingRef.current) setCall(a)
+    })
+    window.bar?.callDetect?.onEnded((a) => setCall((c) => (c?.id === a.id ? null : c)))
+  }, [])
+  useEffect(() => {
+    window.bar?.callDetect?.config(s.callDetect, s.callMuted).catch(() => {})
+    if (!s.callDetect) setCall(null)
+  }, [s.callDetect, s.callMuted.join('|')])
+  useEffect(() => {
+    if (recording) setCall(null)
+  }, [recording])
+  const muteCallApp = (id: string) => {
+    update({ callMuted: [...new Set([...sRef.current.callMuted, id])] })
+    setCall(null)
+  }
+  const callNudge = call && (
+    <div className="call-nudge" role="alert">
+      <span className="grow">📞 Call started in <b>{call.label}</b>. Record?</span>
+      <button className="rec-btn small" onClick={() => { setCall(null); toggleRecord() }}>● Record</button>
+      <button className="ghost" onClick={() => setCall(null)}>Dismiss</button>
+      <button className="link" onClick={() => muteCallApp(call.id)}>Don't ask for {call.id}</button>
+    </div>
+  )
+
   // ---------- Pinned person: their open items on the prompter ----------
   const [pinned, setPinned] = useState<PersonPage | null>(null)
   const loadPinned = () => {
@@ -484,6 +514,8 @@ export default function App() {
           <button className="icon" title="Move back under the camera" onClick={() => window.bar?.recenter()}>⌖</button>
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>
+
+        {callNudge}
 
         {tab === 'people' ? (
           <PeopleView openId={personOpen} setOpenId={setPersonOpen} onOpenRecap={openRecap} pinned={s.pinnedPerson} setPinned={(id) => update({ pinnedPerson: id, showPinned: true })} />
@@ -702,6 +734,7 @@ export default function App() {
           {pinnedOpen.length > 4 && <div className="pin-item">+{pinnedOpen.length - 4} more</div>}
         </div>
       )}
+      {call && <div className="prompt-nudge">{callNudge}</div>}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
       {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
       {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}
