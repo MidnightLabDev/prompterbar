@@ -205,3 +205,11 @@ button.link { background: none; padding: 0; color: var(--soft); font-size: 11px;
 .rec-btn.small { padding: 3px 10px; font-size: 12px; }
 .prompt-nudge { position: absolute; top: 20px; left: 10px; right: 10px; z-index: 6; }
 .prompt-nudge .call-nudge { background: rgba(var(--bg), 0.95); font-size: 12px; padding: 4px 8px; }
+
+/* Speaker names */
+.speakers select { background: transparent; border: none; padding: 1px 2px; font-size: 12px; font-weight: 600; color: var(--fg); }
+.chip.spk { padding-inline-start: 6px; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--spk); flex: none; }
+.spk0 { --spk: #f59e0b; } .spk1 { --spk: #38bdf8; } .spk2 { --spk: #c084fc; } .spk3 { --spk: #f472b6; } .spk4 { --spk: #2dd4bf; } .spk5 { --spk: #a3e635; }
+.theme-contrast .spk0, .theme-contrast .spk1, .theme-contrast .spk2, .theme-contrast .spk3, .theme-contrast .spk4, .theme-contrast .spk5 { --spk: var(--accent); }
+.seg.spk .who { color: var(--spk); }

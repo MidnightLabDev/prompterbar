@@ -3,6 +3,7 @@
 import { app, BrowserWindow, dialog, ipcMain, net, shell } from 'electron'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from 'fs'
 import { finishWav, wavHeader } from './wav'
+import type { Speakers } from './speakerCore'
 import { join } from 'path'
 import {
   CLI_NAME,
@@ -41,6 +42,7 @@ export interface Recap {
   people?: string[] // ids of people on this call (see people.ts); older recaps have none
   suggest?: string[] // people on the calendar invite for this call: offered, never linked by themselves
   source?: 'recorded' | 'imported'
+  speakers?: Speakers // voices grouped into speakers (see speakers.ts); dropped when transcribed again
 }
 
 const root = (): string => app.getPath('userData')
@@ -52,6 +54,7 @@ const recapsDir = (): string => {
 const whisperDir = (): string => join(root(), 'whisper')
 const dirOf = (id: string): string => join(recapsDir(), id.replace(/[^\w-]/g, ''))
 const fileOf = (id: string): string => join(dirOf(id), 'recap.json')
+export const wavOf = (id: string): string => join(dirOf(id), 'audio.wav')
 
 export function read(id: string): Recap | null {
   try {
@@ -206,6 +209,7 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
     const t = readResult(outBase)
     const done = read(id) ?? r
     done.segments = t.segments
+    delete done.speakers // the lines changed, so the speakers must be found again
     done.language = t.language || opts.language || ''
     done.model = model.id
     done.engine = variant

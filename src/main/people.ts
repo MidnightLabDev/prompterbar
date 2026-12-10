@@ -86,8 +86,10 @@ function summaryOf(s: Store, p: Person, recaps: Recap[]) {
   const lastCall = calls.reduce((m, r) => Math.max(m, r.created), 0) || undefined
   const items = s.items.filter((x) => x.personId === p.id && !x.done)
   const today = ymd(new Date())
+  const { voice, ...rest } = p
   return {
-    ...p,
+    ...rest,
+    voices: voice?.length ?? 0,
     calls: calls.length,
     ...catchUp(p, lastCall),
     openMe: items.filter((x) => x.owes === 'me').length,
@@ -123,6 +125,31 @@ export function personPage(id: string) {
 /** Every person (for matching meeting invites and voices). */
 export function peopleAll(): Person[] {
   return load().people
+}
+
+// ---------- Voices ----------
+
+/** Every saved voice fingerprint (from calls where you named a speaker). */
+export function voiceprints(exceptRecap?: string): { personId: string; v: number[] }[] {
+  return load().people.flatMap((p) => (p.voice ?? []).filter((x) => x.recapId !== exceptRecap).map((x) => ({ personId: p.id, v: x.v })))
+}
+
+/** Remembers (or forgets) that speaker n in a recap is this person. Keeps the 8 newest per person. */
+export function setVoice(recapId: string, n: number, personId: string | null, v: number[] | null): void {
+  const s = load()
+  for (const p of s.people) if (p.voice) p.voice = p.voice.filter((x) => !(x.recapId === recapId && x.n === n))
+  const p = personId ? s.people.find((x) => x.id === personId) : undefined
+  if (p && v) p.voice = [...(p.voice ?? []), { v, recapId, n, at: Date.now() }].slice(-8)
+  store(s)
+}
+
+function forgetVoice(personId: string): boolean {
+  const s = load()
+  const p = s.people.find((x) => x.id === personId)
+  if (!p) return false
+  delete p.voice
+  store(s)
+  return true
 }
 
 function get(id: string) {
@@ -200,6 +227,7 @@ function merge(keepId: string, otherId: string): Person | null {
   for (const k of ['company', 'role', 'email'] as const) keep[k] = keep[k] || other[k]
   if (other.notes?.trim()) keep.notes = [keep.notes?.trim(), other.notes.trim()].filter(Boolean).join('\n\n')
   keep.cadence = keep.cadence || other.cadence
+  if (other.voice?.length) keep.voice = [...(keep.voice ?? []), ...other.voice].slice(-8)
   keep.lastManual = Math.max(keep.lastManual ?? 0, other.lastManual ?? 0) || undefined
   keep.updated = Date.now()
   for (const it of s.items) if (it.personId === otherId) {
@@ -356,6 +384,7 @@ export function registerPeopleIpc(getWin: () => BrowserWindow | null): void {
   ipcMain.handle('people-get', (_e, id: string) => get(id))
   ipcMain.handle('people-save', (_e, patch: Partial<Person>) => safe(() => savePerson(patch)))
   ipcMain.handle('people-delete', (_e, id: string) => removePerson(id))
+  ipcMain.handle('people-forget-voice', (_e, id: string) => forgetVoice(id))
   ipcMain.handle('people-merge', (_e, keepId: string, otherId: string) => merge(keepId, otherId))
   ipcMain.handle('people-item-save', (_e, patch: Partial<ActionItem>) => safe(() => saveItem(patch)))
   ipcMain.handle('people-item-delete', (_e, id: string) => removeItem(id))

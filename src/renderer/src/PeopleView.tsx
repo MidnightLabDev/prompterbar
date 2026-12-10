@@ -281,6 +281,16 @@ function Details({ p, others, save, onMerge }: { p: PersonSummary; others: Perso
       <div className="controls">
         {field('aliases', 'Also called', 'Karim B., كريم')}
       </div>
+      <div className="controls hint">
+        {p.voices ? (
+          <>
+            🗣 Voice known from {p.voices} call{p.voices === 1 ? '' : 's'}: later recaps name {p.name} by voice.
+            <button className="link" onClick={() => confirm(`Forget ${p.name}'s voice? Recaps keep the names already given.`) && window.bar.people.forgetVoice(p.id).then(() => save({}))}>Forget voice</button>
+          </>
+        ) : (
+          <>🗣 Voice not known yet. In a recap, pick {p.name} for their speaker under "Voices" and later calls will name them by voice.</>
+        )}
+      </div>
       <div className="controls">
         <label>
           Catch up

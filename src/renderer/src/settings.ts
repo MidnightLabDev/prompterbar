@@ -22,6 +22,7 @@ export interface Settings {
   showPinned: boolean // show them while prompting
   callDetect: boolean // nudge to record when a call app starts using the microphone (Windows)
   callMuted: string[] // call apps not to ask about
+  speakerNames: boolean // after transcribing, tell voices apart and name people you've named before
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -47,7 +48,8 @@ export const defaults: Settings = {
   pinnedPerson: '',
   showPinned: true,
   callDetect: true,
-  callMuted: []
+  callMuted: [],
+  speakerNames: true
 }
 
 export function load(): Settings {

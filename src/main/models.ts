@@ -29,18 +29,23 @@ function modelsDir(): string {
 }
 
 // Where libvosk lives: bundled with the installed app, or in vendor/ while developing.
-function voskLibDir(): string {
+export function voskLibDir(): string {
   return app.isPackaged ? join(process.resourcesPath, 'vosk') : join(app.getAppPath(), 'vendor', 'vosk')
 }
 
 const downloading = new Map<string, Promise<string>>()
 
-async function ensureModel(lang: string, win: BrowserWindow | null): Promise<string> {
-  const m = MODELS[lang]
-  if (!m) throw new Error(`No voice pack for "${lang}" yet`)
+export interface Pack {
+  name: string
+  url: string
+  sizeMb: number
+}
+
+/** Downloads and unpacks a Vosk pack once; `marker` is a file or folder that shows it is complete. */
+export async function ensurePack(m: Pack, marker: string, onPct: (pct: number) => void): Promise<string> {
   const dir = join(modelsDir(), m.name)
-  if (existsSync(join(dir, 'am'))) return dir
-  if (downloading.has(lang)) return downloading.get(lang)!
+  if (existsSync(join(dir, marker))) return dir
+  if (downloading.has(m.name)) return downloading.get(m.name)!
 
   const job = (async () => {
     const res = await net.fetch(m.url)
@@ -57,21 +62,31 @@ async function ensureModel(lang: string, win: BrowserWindow | null): Promise<str
       got += value.length
       if (!out.write(Buffer.from(value))) await new Promise<void>((r) => out.once('drain', () => r()))
       const pct = Math.min(99, Math.round((got / total) * 100))
-      if (pct !== last) win?.webContents.send('model-progress', (last = pct))
+      if (pct !== last) onPct((last = pct))
     }
     await new Promise<void>((resolve, reject) => out.end((err?: Error | null) => (err ? reject(err) : resolve())))
-    win?.webContents.send('model-progress', 100)
+    onPct(100)
     await extract(zip, { dir: modelsDir() })
     rmSync(zip, { force: true })
-    if (!existsSync(join(dir, 'am'))) throw new Error('The voice pack looks incomplete')
+    if (!existsSync(join(dir, marker))) throw new Error('The download looks incomplete')
     return dir
   })()
-  downloading.set(lang, job)
+  downloading.set(m.name, job)
   try {
     return await job
   } finally {
-    downloading.delete(lang)
+    downloading.delete(m.name)
   }
+}
+
+export function packReady(m: Pack, marker: string): boolean {
+  return existsSync(join(modelsDir(), m.name, marker))
+}
+
+export async function ensureModel(lang: string, win: BrowserWindow | null, onPct?: (pct: number) => void): Promise<string> {
+  const m = MODELS[lang]
+  if (!m) throw new Error(`No voice pack for "${lang}" yet`)
+  return ensurePack(m, 'am', onPct ?? ((pct) => win?.webContents.send('model-progress', pct)))
 }
 
 const workers = new Map<string, Worker>()

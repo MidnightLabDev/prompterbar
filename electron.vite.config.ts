@@ -9,7 +9,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
-          speechWorker: resolve(__dirname, 'src/main/speechWorker.ts')
+          speechWorker: resolve(__dirname, 'src/main/speechWorker.ts'),
+          spkWorker: resolve(__dirname, 'src/main/spkWorker.ts')
         }
       }
     }

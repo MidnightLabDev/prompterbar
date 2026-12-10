@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Recap, Segment } from './env'
+import { load } from './settings'
 
 // Keeps track of the transcription that is running, so it survives switching views.
 
@@ -23,6 +24,7 @@ function hook(): void {
   window.bar.recaps.onProgress((m) => {
     if (!job || m.id !== job.id) return
     if (m.stage === 'segment' && m.segment) job = { ...job, live: [...job.live, m.segment] }
+    else if (m.stage === 'speakers') job = { ...job, pct: m.pct ?? job.pct, label: m.label ?? job.label }
     else job = { ...job, pct: m.pct ?? job.pct, label: m.label ?? job.label, live: m.stage === 'fallback' ? [] : job.live }
     emit()
   })
@@ -56,6 +58,37 @@ export async function transcribe(id: string, model: string, language: string): P
     const res = await window.bar.recaps.transcribe(id, { model: model || undefined, language })
     if (res.error) lastError = { id, message: res.error }
     if (res.recap) doneListeners.forEach((l) => l(res.recap!))
+    if (res.recap?.segments?.length && !res.error) auto = id
+  } catch (e: any) {
+    lastError = { id, message: e?.message ?? String(e) }
+  } finally {
+    job = null
+    emit()
+  }
+  // Then tell voices apart, if that's on and the voice model is already on this computer.
+  if (auto === id) {
+    auto = ''
+    try {
+      if (load().speakerNames && (await window.bar.speakers?.info())?.ready) await findSpeakers(id)
+    } catch {
+      /* optional */
+    }
+  }
+}
+let auto = ''
+
+/** Groups the transcript's lines by voice (Speaker 1, 2…) and names people whose voice you named before. */
+export async function findSpeakers(id: string): Promise<void> {
+  hook()
+  if (job) return
+  const r = await window.bar.recaps.get(id)
+  job = { id, pct: 0, label: 'Getting the voice model ready…', live: r?.segments ?? [] }
+  lastError = null
+  emit()
+  try {
+    const res = await window.bar.speakers.find(id)
+    if (res.error) lastError = { id, message: res.error }
+    if (res.recap) doneListeners.forEach((l) => l(res.recap!))
   } catch (e: any) {
     lastError = { id, message: e?.message ?? String(e) }
   } finally {
@@ -66,6 +99,7 @@ export async function transcribe(id: string, model: string, language: string): P
 
 export function cancelTranscribe(): void {
   window.bar.recaps.cancel()
+  window.bar.speakers?.cancel()
 }
 
 export function clearError(): void {

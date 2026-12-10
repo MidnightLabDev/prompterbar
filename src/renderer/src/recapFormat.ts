@@ -5,9 +5,22 @@ import { clock } from './recorder'
 
 export const isArabic = (t: string) => /[\u0600-\u06FF]/.test(t)
 
-export function who(s: Segment, lang?: string): string {
+/** Who said line i: a named person, "Speaker 2", or You / Them. `ai` keeps the English words for the AI prompt. */
+export function who(r: Recap, i: number, ai = false): string {
+  const s = r.segments?.[i]
+  if (!s) return ''
+  const ar = r.language === 'ar' && !ai
+  const sp = r.speakers && r.speakers.segCount === r.segments!.length ? r.speakers : null
+  const n = sp ? sp.labels[i] : -1
+  const e = n >= 0 ? sp!.list.find((x) => x.n === n) : undefined
+  if (e) {
+    if (e.you) return ar ? 'أنت' : 'You'
+    if (e.name) return e.name
+    // Number speakers only when there is more than one voice to tell apart (or the file has one channel).
+    if (sp!.list.length > 1 || sp!.scope === 'all') return ar ? `المتحدث ${n + 1}` : `Speaker ${n + 1}`
+  }
   if (!s.speaker) return ''
-  if (lang === 'ar') return s.speaker === 'you' ? 'أنت' : 'هم'
+  if (ar) return s.speaker === 'you' ? 'أنت' : 'هم'
   return s.speaker === 'you' ? 'You' : 'Them'
 }
 
@@ -20,12 +33,15 @@ export function dateLine(r: Recap): string {
 
 /** One line per segment, for the AI. Speaker labels stay in English so the prompt can refer to them. */
 export function transcriptForAi(r: Recap): string {
-  return (r.segments ?? []).map((s) => `[${clock(s.start)}] ${s.speaker ? (s.speaker === 'you' ? 'You' : 'Them') + ': ' : ''}${s.text}`).join('\n')
+  return (r.segments ?? []).map((s, i) => {
+    const w = who(r, i, true)
+    return `[${clock(s.start)}] ${w ? w + ': ' : ''}${s.text}`
+  }).join('\n')
 }
 
 function lines(r: Recap, md: boolean): string[] {
-  return (r.segments ?? []).map((s) => {
-    const label = who(s, r.language)
+  return (r.segments ?? []).map((s, i) => {
+    const label = who(r, i)
     const head = `[${clock(s.start)}]${label ? ' ' + label + ':' : ''}`
     return md ? `**${head}** ${s.text}` : `${head} ${s.text}`
   })
@@ -77,8 +93,8 @@ export function mdToHtml(md: string): string {
 export function toHtml(r: Recap): string {
   const rtl = isArabic(r.title + (r.summary ?? '') + (r.segments?.[0]?.text ?? ''))
   const segs = (r.segments ?? [])
-    .map((s) => {
-      const label = who(s, r.language)
+    .map((s, i) => {
+      const label = who(r, i)
       return `<div class="seg" dir="${isArabic(s.text) ? 'rtl' : 'ltr'}"><span class="t">${clock(s.start)}</span>${label ? `<b>${esc(label)}</b> ` : ''}${esc(s.text)}</div>`
     })
     .join('\n')

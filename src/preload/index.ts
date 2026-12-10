@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('bar', {
     get: (id: string) => ipcRenderer.invoke('people-get', id),
     save: (patch: any) => ipcRenderer.invoke('people-save', patch),
     remove: (id: string) => ipcRenderer.invoke('people-delete', id),
+    forgetVoice: (id: string) => ipcRenderer.invoke('people-forget-voice', id),
     merge: (keepId: string, otherId: string) => ipcRenderer.invoke('people-merge', keepId, otherId),
     saveItem: (patch: any) => ipcRenderer.invoke('people-item-save', patch),
     removeItem: (id: string) => ipcRenderer.invoke('people-item-delete', id),
@@ -65,6 +66,12 @@ contextBridge.exposeInMainWorld('bar', {
     dismiss: (recapId: string, personId: string) => ipcRenderer.invoke('people-dismiss', recapId, personId),
     briefInput: (id: string) => ipcRenderer.invoke('people-brief-input', id),
     saveFile: (name: string, text: string) => ipcRenderer.invoke('people-save-file', name, text)
+  },
+  speakers: {
+    info: () => ipcRenderer.invoke('speakers-info'),
+    find: (id: string) => ipcRenderer.invoke('recap-speakers', id),
+    cancel: () => ipcRenderer.send('recap-speakers-cancel'),
+    name: (id: string, n: number, who: any) => ipcRenderer.invoke('recap-speaker-name', id, n, who)
   },
   callDetect: {
     config: (on: boolean, muted: string[]) => ipcRenderer.invoke('calldetect-config', on, muted),

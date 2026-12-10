@@ -25,6 +25,7 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
       <div className="recap-scroll">
         <CalendarSettings />
         <CallSettings s={s} update={update} />
+        <SpeakerSettings s={s} update={update} />
       </div>
     </div>
   )
@@ -128,6 +129,27 @@ function CallSettings({ s, update }: { s: Settings; update: Props['update'] }) {
       ) : (
         <div className="hint">{platform === 'darwin' ? 'On Mac this is not available yet: macOS does not let apps see which other app is using the microphone without extra permissions. Press ● Record (Ctrl+Alt+C) when your call starts.' : 'Not available on this system.'}</div>
       )}
+    </section>
+  )
+}
+
+function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }) {
+  const [info, setInfo] = useState<{ ready: boolean; downloadMb: number; libvosk: boolean } | null>(null)
+  useEffect(() => {
+    window.bar.speakers?.info().then(setInfo).catch(() => {})
+  }, [])
+  return (
+    <section className="panel" id="set-speakers">
+      <div className="section-title">Speaker names</div>
+      <label className="check">
+        <input type="checkbox" checked={s.speakerNames} onChange={(e) => update({ speakerNames: e.target.checked })} />
+        After transcribing, tell voices apart and put names on people I've named before
+      </label>
+      <div className="hint">
+        Works on this computer, nothing is uploaded. Lines are grouped by voice into Speaker 1, 2… In a recap, pick who a speaker is under "Voices"; their voice fingerprint (a short list of numbers, not a recording) is saved on their People page so later calls name them by themselves. You can correct any name, and forget a voice on the person's page.
+        {info && !info.ready ? ` The first time, press 🗣 Find speakers in a recap to download the voice model (${info.downloadMb} MB from alphacephei.com).` : ''}
+        {info?.ready ? ' The voice model is on this computer.' : ''}
+      </div>
     </section>
   )
 }

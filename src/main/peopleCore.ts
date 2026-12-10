@@ -13,6 +13,7 @@ export interface Person {
   lastManual?: number // ms, "talked today" pressed without a recording
   created: number
   updated: number
+  voice?: { v: number[]; recapId: string; n: number; at: number }[] // voice fingerprints from calls where you named them
 }
 
 export interface ActionItem {

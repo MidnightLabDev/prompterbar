@@ -196,7 +196,7 @@ function langLine(job: AiJob): string {
 const RECAP_RULES = `You turn call transcripts into short, useful recaps.
 Rules:
 - Use only what is in the transcript. Never invent names, dates, numbers or decisions.
-- Lines are labelled "You" (the person who recorded the call) and "Them" (other people on the call) when known. Use real names only if people say them.
+- Lines are labelled "You" (the person who recorded the call), "Them" or "Speaker 1", "Speaker 2"… (other people on the call), or with a person's name when known. Use real names only if they are in the labels or people say them.
 - The transcript was made by speech recognition, so fix obvious mishearings silently, but do not guess at unclear parts.
 - Output Markdown with exactly these three sections, in this order:
 ## Summary

@@ -39,6 +39,24 @@ export interface Recap {
   people?: string[]
   suggest?: string[]
   source?: 'recorded' | 'imported'
+  speakers?: Speakers
+}
+export interface SpeakerEntry {
+  n: number
+  name?: string
+  personId?: string
+  you?: boolean
+  auto?: boolean
+  score?: number
+  c: number[]
+  w: number
+}
+export interface Speakers {
+  list: SpeakerEntry[]
+  labels: number[]
+  scope: 'them' | 'all'
+  segCount: number
+  at: number
 }
 export interface Person {
   id: string
@@ -62,6 +80,7 @@ export interface PersonSummary extends Person {
   openMe: number
   openThem: number
   overdueItems: number
+  voices: number
 }
 export interface ActionItem {
   id: string
@@ -138,7 +157,7 @@ export interface WhisperInfo {
 }
 export interface RecapProgress {
   id: string
-  stage: 'engine' | 'model' | 'transcribe' | 'fallback' | 'segment'
+  stage: 'engine' | 'model' | 'transcribe' | 'fallback' | 'segment' | 'speakers'
   pct?: number
   label?: string
   segment?: Segment
@@ -191,6 +210,7 @@ declare global {
         get: (id: string) => Promise<PersonPage | null>
         save: (patch: Partial<Person>) => Promise<{ ok?: Person; error?: string }>
         remove: (id: string) => Promise<boolean>
+        forgetVoice: (id: string) => Promise<boolean>
         merge: (keepId: string, otherId: string) => Promise<Person | null>
         saveItem: (patch: Partial<ActionItem>) => Promise<{ ok?: ActionItem; error?: string }>
         removeItem: (id: string) => Promise<boolean>
@@ -199,6 +219,12 @@ declare global {
         dismiss: (recapId: string, personId: string) => Promise<void>
         briefInput: (id: string) => Promise<{ input: string; language: string; mixed: boolean } | null>
         saveFile: (name: string, text: string) => Promise<string | null>
+      }
+      speakers: {
+        info: () => Promise<{ ready: boolean; downloadMb: number; libvosk: boolean }>
+        find: (id: string) => Promise<{ recap?: Recap; error?: string }>
+        cancel: () => void
+        name: (id: string, n: number, who: { personId?: string; you?: boolean } | null) => Promise<Recap | null>
       }
       callDetect: {
         config: (on: boolean, muted: string[]) => Promise<{ supported: boolean; active: string[] }>

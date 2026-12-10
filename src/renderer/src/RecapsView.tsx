@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Recap, WhisperInfo } from './env'
+import type { PersonSummary, Recap, WhisperInfo } from './env'
 import type { Settings } from './settings'
 import { clock, Recording, useElapsed } from './recorder'
-import { cancelTranscribe, clearError, onTranscribed, transcribe, transcribeIfReady, useJob } from './transcriber'
+import { cancelTranscribe, clearError, findSpeakers, onTranscribed, transcribe, transcribeIfReady, useJob } from './transcriber'
 import { IMPORT_TYPES, importFile } from './importer'
 import RecapPeople from './RecapPeople'
 import { dateLine, isArabic, mdToHtml, toHtml, toMarkdown, toText, transcriptForAi, who } from './recapFormat'
@@ -332,7 +332,8 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: str
         {r.source === 'imported' ? ' · imported' : r.channels === 2 ? ' · you + call audio' : ' · microphone'}
         {r.language ? ` · ${r.language === 'ar' ? 'Arabic' : r.language === 'en' ? 'English' : r.language}` : ''}
       </div>
-      <RecapPeople recapId={id} version={`${r.segments?.length ?? 0}|${r.summary?.length ?? 0}|${r.notes?.length ?? 0}|${r.title}`} onOpenPerson={onOpenPerson} />
+      <RecapPeople recapId={id} version={`${r.segments?.length ?? 0}|${r.summary?.length ?? 0}|${r.notes?.length ?? 0}|${r.title}|${r.speakers?.at ?? 0}|${(r.people ?? []).join()}`} onOpenPerson={onOpenPerson} />
+      {r.speakers && r.speakers.segCount === r.segments?.length && <SpeakerBar r={r} onChange={setR} />}
 
       <div className="controls">
         {busy ? (
@@ -352,6 +353,11 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: str
         ) : (
           <button className="ghost ai-btn" disabled={!r.segments?.length || busy} onClick={summarize} title="Summary, decisions and action items, using the AI service you set up">
             ✨ Summarize
+          </button>
+        )}
+        {!busy && !!r.segments?.length && window.bar.speakers && (
+          <button className="ghost" disabled={!!job} onClick={() => findSpeakers(id)} title="Tell the voices apart (Speaker 1, 2…) and name people whose voice you named before. Runs on this computer; the first time it downloads a 53 MB voice model.">
+            🗣 {r.speakers ? 'Speakers again' : 'Find speakers'}
           </button>
         )}
         <div className="spacer" />
@@ -382,15 +388,50 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: str
         {segments.length > 0 && (
           <div className="transcript">
             {segments.map((g, i) => (
-              <div key={i} className={`seg ${g.speaker ?? ''}`} dir={isArabic(g.text) ? 'rtl' : 'ltr'}>
+              <div key={i} className={`seg ${g.speaker ?? ''}${!busy && r.speakers?.labels[i] !== undefined && r.speakers.labels[i] >= 0 ? ` spk spk${r.speakers.labels[i] % 6}` : ''}`} dir={isArabic(g.text) ? 'rtl' : 'ltr'}>
                 <span className="t">{clock(g.start)}</span>
-                {g.speaker && <span className="who">{who(g, r.language)}</span>}
+                {!busy && who(r, i) ? <span className="who">{who(r, i)}</span> : g.speaker ? <span className="who">{g.speaker === 'you' ? 'You' : 'Them'}</span> : null}
                 <span>{g.text}</span>
               </div>
             ))}
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+/** "Voices on this call": name each speaker (a person, or You), confirm voice matches. */
+function SpeakerBar({ r, onChange }: { r: Recap; onChange: (r: Recap) => void }) {
+  const [people, setPeople] = useState<PersonSummary[]>([])
+  useEffect(() => {
+    window.bar.people.list('').then(setPeople).catch(() => {})
+  }, [r.id])
+  const sp = r.speakers!
+  const lines = (n: number) => sp.labels.filter((x) => x === n).length
+  const set = async (n: number, value: string) => {
+    const who = value === 'you' ? { you: true } : value ? { personId: value } : null
+    const x = await window.bar.speakers.name(r.id, n, who)
+    if (x) onChange(x)
+  }
+  if (!sp.list.length) return <div className="hint">No clear voices found in this recording.</div>
+  return (
+    <div className="recap-people speakers">
+      <span className="hint">{sp.scope === 'them' ? 'Voices on the call:' : 'Voices:'}</span>
+      {sp.list.map((e) => (
+        <span key={e.n} className={`chip spk spk${e.n % 6}${e.auto ? ' suggest' : ''}`} title={e.auto ? `Sounds like ${e.name} (match ${Math.round((e.score ?? 0) * 100)}%). Pick the right person if this is wrong, or ✓ to confirm.` : `${lines(e.n)} lines`}>
+          <span className="dot" />
+          <select dir="auto" value={e.you ? 'you' : e.personId ?? ''} onChange={(ev) => set(e.n, ev.target.value)}>
+            <option value="">{`Speaker ${e.n + 1}`}</option>
+            {sp.scope === 'all' && <option value="you">You</option>}
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          {e.auto && <button className="chip-ok" title="Yes, that's them (remember this voice)" onClick={() => set(e.n, e.personId!)}>✓</button>}
+        </span>
+      ))}
+      <span className="hint">Name a voice once and PrompterBar recognises it in later calls.</span>
     </div>
   )
 }
