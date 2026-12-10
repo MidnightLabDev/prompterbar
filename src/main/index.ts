@@ -9,6 +9,7 @@ import { registerPeopleIpc } from './people'
 import { registerCalendarIpc } from './calendar'
 import { registerCallDetectIpc } from './callDetect'
 import { registerSpeakerIpc } from './speakers'
+import { registerIntegrationIpc } from './integrations'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -157,6 +158,7 @@ app.whenReady().then(() => {
   registerCalendarIpc(() => win)
   registerCallDetectIpc(() => win)
   registerSpeakerIpc(() => win)
+  registerIntegrationIpc()
   // Call recaps on Windows: capture the sound of the call (system audio) without showing a picker.
   // The screen picture is dropped straight away; only the audio is kept.
   if (process.platform === 'win32') {

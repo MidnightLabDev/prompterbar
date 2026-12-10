@@ -67,6 +67,15 @@ contextBridge.exposeInMainWorld('bar', {
     briefInput: (id: string) => ipcRenderer.invoke('people-brief-input', id),
     saveFile: (name: string, text: string) => ipcRenderer.invoke('people-save-file', name, text)
   },
+  integrations: {
+    state: () => ipcRenderer.invoke('int-state'),
+    save: (patch: any) => ipcRenderer.invoke('int-save', patch),
+    test: (service: string) => ipcRenderer.invoke('int-test', service),
+    notionTargets: (q: string) => ipcRenderer.invoke('notion-targets', q),
+    linearTeams: () => ipcRenderer.invoke('linear-teams'),
+    sendNotion: (r: any, transcript: boolean) => ipcRenderer.invoke('send-notion', r, transcript),
+    sendLinear: (r: any, mode: string) => ipcRenderer.invoke('send-linear', r, mode)
+  },
   speakers: {
     info: () => ipcRenderer.invoke('speakers-info'),
     find: (id: string) => ipcRenderer.invoke('recap-speakers', id),

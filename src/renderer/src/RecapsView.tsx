@@ -5,6 +5,7 @@ import { clock, Recording, useElapsed } from './recorder'
 import { cancelTranscribe, clearError, findSpeakers, onTranscribed, transcribe, transcribeIfReady, useJob } from './transcriber'
 import { IMPORT_TYPES, importFile } from './importer'
 import RecapPeople from './RecapPeople'
+import SendPanel from './SendPanel'
 import { dateLine, isArabic, mdToHtml, toHtml, toMarkdown, toText, transcriptForAi, who } from './recapFormat'
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
   info: WhisperInfo | null
   refreshInfo: () => void
   onOpenPerson: (id: string) => void
+  onOpenSettings: (section: string) => void
 }
 
 const LANGS = [
@@ -141,7 +143,7 @@ export default function RecapsView(p: Props) {
       {showSettings && <TranscribeSettings s={s} update={update} info={info} onClose={() => setShowSettings(false)} />}
 
       {p.openId ? (
-        <RecapPage key={p.openId} id={p.openId} s={s} info={info} onBack={() => p.setOpenId(null)} refreshInfo={p.refreshInfo} onOpenPerson={p.onOpenPerson} />
+        <RecapPage key={p.openId} id={p.openId} s={s} info={info} onBack={() => p.setOpenId(null)} refreshInfo={p.refreshInfo} onOpenPerson={p.onOpenPerson} onOpenSettings={p.onOpenSettings} />
       ) : (
         <Library onOpen={p.setOpenId} recordingId={recording?.id ?? null} />
       )}
@@ -238,7 +240,9 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
   )
 }
 
-function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: string; s: Settings; info: WhisperInfo | null; onBack: () => void; refreshInfo: () => void; onOpenPerson: (id: string) => void }) {
+function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSettings }: { id: string; s: Settings; info: WhisperInfo | null; onBack: () => void; refreshInfo: () => void; onOpenPerson: (id: string) => void; onOpenSettings: (section: string) => void }) {
+  const [sendTo, setSendTo] = useState<'notion' | 'linear' | null>(null)
+  const [sendMenu, setSendMenu] = useState(false)
   const [r, setR] = useState<Recap | null>(null)
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
@@ -365,11 +369,21 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson }: { id: str
         <button className="icon" title="Save as .md" onClick={() => window.bar.recaps.saveFile(title, 'md', toMarkdown(current())).then((f) => f && flash('Saved'))}>.md</button>
         <button className="icon" title="Save as .txt" onClick={() => window.bar.recaps.saveFile(title, 'txt', toText(current())).then((f) => f && flash('Saved'))}>.txt</button>
         <button className="icon" title="Save as PDF" onClick={() => window.bar.recaps.pdf(id, title, toHtml(current())).then((f) => f && flash('PDF saved'))}>PDF</button>
+        <span className="picker">
+          <button className={sendMenu ? 'icon on' : 'icon'} title="Send to Notion or Linear" onClick={() => setSendMenu((v) => !v)}>↗</button>
+          {sendMenu && (
+            <div className="menu right" onMouseLeave={() => setSendMenu(false)}>
+              <button onClick={() => { setSendTo('notion'); setSendMenu(false) }}>Send to Notion</button>
+              <button onClick={() => { setSendTo('linear'); setSendMenu(false) }}>Send to Linear</button>
+            </div>
+          )}
+        </span>
         <button className="icon" title="Play the recording" onClick={() => window.bar.recaps.play(id)}>▶</button>
         <button className="icon" title="Show the files" onClick={() => window.bar.recaps.reveal(id)}>📁</button>
         <button className="icon" title="Delete" onClick={async () => { if (confirm(`Delete "${r.title}" and its recording?`)) { await window.bar.recaps.remove(id); onBack() } }}>🗑</button>
       </div>
       {note && <div className="ok">{note}</div>}
+      {sendTo && <SendPanel key={sendTo} r={current()} service={sendTo} onClose={() => setSendTo(null)} onOpenSettings={() => { onOpenSettings(sendTo); setSendTo(null) }} />}
       {!r.segments?.length && !busy && needs && <div className="hint">First time only: Transcribe downloads the {needs}. After that it works offline.</div>}
       {!info?.supported && info && <div className="hint">Transcription on Mac is coming soon. The recording and your notes are saved.</div>}
 

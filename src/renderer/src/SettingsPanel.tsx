@@ -26,6 +26,8 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
         <CalendarSettings />
         <CallSettings s={s} update={update} />
         <SpeakerSettings s={s} update={update} />
+        <TokenSettings service="notion" />
+        <TokenSettings service="linear" />
       </div>
     </div>
   )
@@ -150,6 +152,79 @@ function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }
         {info && !info.ready ? ` The first time, press 🗣 Find speakers in a recap to download the voice model (${info.downloadMb} MB from alphacephei.com).` : ''}
         {info?.ready ? ' The voice model is on this computer.' : ''}
       </div>
+    </section>
+  )
+}
+
+const TOKEN_HELP = {
+  notion: (
+    <>
+      1. Go to <b>notion.so/profile/integrations</b> (Settings → Connections → Develop or manage integrations) and press <b>New integration</b>. Give it a name like "PrompterBar", pick your workspace, type "Internal", and save.
+      <br />2. Copy the <b>Internal Integration Secret</b> (it starts with ntn_ or secret_) and paste it here.
+      <br />3. In Notion, open the page or database where recaps should go → <b>•••</b> (top right) → <b>Connections</b> → add your integration. PrompterBar can only see pages you share with it this way.
+    </>
+  ),
+  linear: (
+    <>
+      1. In Linear, open <b>Settings → Account → Security &amp; access</b> (linear.app/settings/account/security).
+      <br />2. Under <b>Personal API keys</b>, press <b>New API key</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).
+      <br />3. Paste it here. Issues you send are created as you.
+    </>
+  )
+}
+
+function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
+  const [has, setHas] = useState(false)
+  const [token, setToken] = useState('')
+  const [msg, setMsg] = useState<{ ok?: string; error?: string }>({})
+  const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState(false)
+  const name = service === 'notion' ? 'Notion' : 'Linear'
+  useEffect(() => {
+    window.bar.integrations.state().then((st) => setHas(st[service]))
+  }, [])
+  const test = async () => {
+    setMsg({})
+    setBusy(true)
+    const r = await window.bar.integrations.test(service)
+    setBusy(false)
+    setMsg(r.error ? { error: r.error } : { ok: r.ok })
+  }
+  const saveToken = async () => {
+    if (!token.trim()) return
+    const st = await window.bar.integrations.save(service === 'notion' ? { notionToken: token } : { linearToken: token })
+    setHas(st[service])
+    setToken('')
+    await test()
+  }
+  const remove = async () => {
+    if (!confirm(`Remove your ${name} ${service === 'notion' ? 'token' : 'key'} from this computer?`)) return
+    const st = await window.bar.integrations.save(service === 'notion' ? { notionToken: '' } : { linearToken: '' })
+    setHas(st[service])
+    setMsg({ ok: 'Removed.' })
+  }
+  return (
+    <section className="panel" id={`set-${service}`}>
+      <div className="section-title">{name} <span className="hint">send recaps {service === 'notion' ? 'as pages' : 'as issues'}</span></div>
+      {has ? (
+        <div className="controls">
+          <span className="grow">✓ {service === 'notion' ? 'Token' : 'API key'} saved (encrypted)</span>
+          <button className="ghost" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test'}</button>
+          <button className="ghost" onClick={remove}>Remove</button>
+        </div>
+      ) : (
+        <div className="controls">
+          <input className="field grow" type="password" placeholder={service === 'notion' ? 'Paste your Notion integration secret' : 'Paste your Linear personal API key'} value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveToken()} />
+          <button className="ghost" disabled={!token.trim() || busy} onClick={saveToken}>Save &amp; test</button>
+        </div>
+      )}
+      {msg.error && <div className="error">{msg.error}</div>}
+      {msg.ok && <div className="ok">{msg.ok}</div>}
+      <div className="hint">
+        Only used when you press Send to {name} on a recap (or Test here).{' '}
+        <button className="link" onClick={() => setHelp((v) => !v)}>{help ? 'Hide' : `Where do I get a ${service === 'notion' ? 'token' : 'key'}?`}</button>
+      </div>
+      {help && <div className="hint help">{TOKEN_HELP[service]}</div>}
     </section>
   )
 }

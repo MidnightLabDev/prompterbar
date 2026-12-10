@@ -213,3 +213,12 @@ button.link { background: none; padding: 0; color: var(--soft); font-size: 11px;
 .spk0 { --spk: #f59e0b; } .spk1 { --spk: #38bdf8; } .spk2 { --spk: #c084fc; } .spk3 { --spk: #f472b6; } .spk4 { --spk: #2dd4bf; } .spk5 { --spk: #a3e635; }
 .theme-contrast .spk0, .theme-contrast .spk1, .theme-contrast .spk2, .theme-contrast .spk3, .theme-contrast .spk4, .theme-contrast .spk5 { --spk: var(--accent); }
 .seg.spk .who { color: var(--spk); }
+
+/* Send to Notion / Linear */
+.menu.right { inset-inline-start: auto; inset-inline-end: 0; min-width: 160px; }
+.send-panel { font-size: 13px; }
+.send-panel .controls label.check { gap: 4px; }
+.items.short { max-height: 150px; flex: none; }
+.items.short .item { padding: 4px 8px; font-size: 13px; }
+.sent { display: flex; flex-direction: column; gap: 2px; }
+.sent .link { font-size: 12px; }

@@ -146,6 +146,24 @@ export interface CallApp {
   label: string
   browser?: boolean
 }
+export interface IntegrationState {
+  notion: boolean
+  linear: boolean
+  notionTarget: { id: string; type: 'database' | 'page'; title: string } | null
+  linearTeam: { id: string; name: string; key: string } | null
+  linearMode: 'each' | 'one'
+  notionTranscript: boolean
+}
+export interface RecapExport {
+  title: string
+  created: number
+  when: string
+  people: string[]
+  summary: string
+  notes: string
+  lines: string[]
+}
+type Res<T> = Promise<{ ok?: T; error?: string }>
 export interface WhisperInfo {
   supported: boolean
   platform: string
@@ -219,6 +237,15 @@ declare global {
         dismiss: (recapId: string, personId: string) => Promise<void>
         briefInput: (id: string) => Promise<{ input: string; language: string; mixed: boolean } | null>
         saveFile: (name: string, text: string) => Promise<string | null>
+      }
+      integrations: {
+        state: () => Promise<IntegrationState>
+        save: (patch: Partial<{ notionToken: string; linearToken: string; notionTarget: IntegrationState['notionTarget']; linearTeam: IntegrationState['linearTeam']; linearMode: 'each' | 'one'; notionTranscript: boolean }>) => Promise<IntegrationState>
+        test: (service: 'notion' | 'linear') => Res<string>
+        notionTargets: (q: string) => Res<{ id: string; type: 'database' | 'page'; title: string }[]>
+        linearTeams: () => Res<{ id: string; name: string; key: string }[]>
+        sendNotion: (r: RecapExport, transcript: boolean) => Res<{ url: string }>
+        sendLinear: (r: RecapExport, mode: 'each' | 'one') => Res<{ issues: { id: string; url: string; title: string }[] }>
       }
       speakers: {
         info: () => Promise<{ ready: boolean; downloadMb: number; libvosk: boolean }>

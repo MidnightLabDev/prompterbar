@@ -522,6 +522,7 @@ export default function App() {
         ) : tab === 'recaps' ? (
           <RecapsView
             onOpenPerson={openPerson}
+            onOpenSettings={(section) => setSettingsOpen(section)}
             s={s}
             update={update}
             mics={mics}

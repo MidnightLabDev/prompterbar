@@ -1,4 +1,4 @@
-import type { Recap, Segment } from './env'
+import type { Recap, RecapExport } from './env'
 import { clock } from './recorder'
 
 // Turning a recap into text: for the AI summary, Markdown (pastes into Notion), plain text and PDF.
@@ -110,4 +110,9 @@ ${r.summary?.trim() ? mdToHtml(r.summary) : ''}
 ${r.notes?.trim() ? `<h2>Notes</h2><div class="notes" dir="auto">${esc(r.notes)}</div>` : ''}
 ${segs ? `<h2>Transcript</h2>${segs}` : ''}
 </body></html>`
+}
+
+/** What is sent to Notion or Linear (only when you press Send). */
+export function toExport(r: Recap, people: string[]): RecapExport {
+  return { title: r.title, created: r.created, when: dateLine(r), people, summary: r.summary ?? '', notes: r.notes ?? '', lines: lines(r, false) }
 }
