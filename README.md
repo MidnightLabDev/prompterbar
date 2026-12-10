@@ -11,6 +11,32 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
   <img src="docs/screenshots/ai.png" width="49%" alt="AI scripts: translate into Gulf Arabic" />
 </p>
 
+## Before you start
+
+PrompterBar downloads the speech engines and models it needs by itself the first time you use each feature. You only need to set up a few things on your computer.
+
+**Windows (10 version 2004 or later, 64-bit)**
+
+- **First open:** the app isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. You only do this once.
+- **Microsoft Visual C++ Redistributable (x64)** is needed for call transcription. Most PCs already have it. If transcribing fails with a message about it, install it from [aka.ms/vs/17/release/vc_redist.x64.exe](https://aka.ms/vs/17/release/vc_redist.x64.exe) and try again.
+- **NVIDIA graphics card (optional, much faster recaps):** update to a recent NVIDIA driver (version 551.61 or newer) from [nvidia.com/drivers](https://www.nvidia.com/drivers). Without one, PrompterBar uses your processor instead.
+- **Microphone access:** Settings → Privacy & security → Microphone → turn on **Microphone access** and **Let desktop apps access your microphone**.
+
+**Mac (macOS 10.15 or later)**
+
+- **First open:** the app isn't notarised yet. Right-click PrompterBar in Applications, choose **Open**, then **Open** again. If macOS still blocks it, go to System Settings → Privacy & Security and press **Open Anyway**.
+- **Microphone:** allow it when asked, or turn it on later in System Settings → Privacy & Security → Microphone.
+
+**Free disk space**
+
+About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card speech engine (736 MB) and the best call model (1.6 GB). Smaller choices need far less: English voice only is 40 MB.
+
+**Optional extras (only if you want those features)**
+
+- An AI key (Claude or OpenAI), or [Ollama](https://ollama.com) installed for free, offline AI.
+- A private calendar link from Google or Outlook, for Next meeting.
+- A Notion integration token or a Linear API key, for sending recaps.
+
 ## Features
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
