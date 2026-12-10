@@ -113,7 +113,8 @@ function registerShortcuts(): void {
     'CommandOrControl+Alt+E': 'toggle-edit',
     'CommandOrControl+Alt+V': 'toggle-voice',
     'CommandOrControl+Alt+Right': 'next-mark',
-    'CommandOrControl+Alt+Left': 'prev-mark'
+    'CommandOrControl+Alt+Left': 'prev-mark',
+    'CommandOrControl+Alt+L': 'toggle-line'
   }
   for (const [key, action] of Object.entries(keys)) globalShortcut.register(key, () => send(action))
   // Starting a recording asks for the call audio, which needs a "user gesture", so run it as one.

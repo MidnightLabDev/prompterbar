@@ -460,6 +460,7 @@ export default function App() {
     if (action === 'next-mark') jumpRef.current(1)
     if (action === 'prev-mark') jumpRef.current(-1)
     if (action === 'toggle-record') toggleRecordRef.current()
+    if (action === 'toggle-line') update({ showReadingLine: !sRef.current.showReadingLine })
     if (action === 'toggle-edit') {
       setPlaying(false)
       cancelCountdown()
@@ -653,6 +654,10 @@ export default function App() {
             <input type="checkbox" checked={s.mirror} onChange={(e) => update({ mirror: e.target.checked })} />
             Mirror text
           </label>
+          <label className="check" title="The yellow line across the middle while reading (Ctrl+Alt+L)">
+            <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
+            Show reading line
+          </label>
           <div className="spacer" />
           <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
         </div>
@@ -690,7 +695,7 @@ export default function App() {
 
         {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
 
-        {tab === 'script' && <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+H hide</div>}
+        {tab === 'script' && <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+L reading line · Ctrl+Alt+H hide</div>}
       </div>
     )
   }
@@ -701,7 +706,7 @@ export default function App() {
     <div className={`shell prompt ${themeClass}`} style={shellStyle}>
       <div className="dragstrip" title="Drag to move" />
       <div className="glow" style={{ opacity: Math.min(1, glow * 1.4), transform: `scaleX(${0.2 + glow * 0.8})` }} />
-      <div className="reading-line" />
+      {s.showReadingLine && <div className="reading-line" />}
       <div className="scroller" ref={scroller} onWheel={onWheel}>
         <div className="script" dir="auto" style={{ fontSize: s.fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}>
           <div className="pad" />
@@ -760,6 +765,7 @@ export default function App() {
         {pinned && (
           <button className={s.showPinned ? 'icon on' : 'icon'} title={`${s.showPinned ? 'Hide' : 'Show'} ${pinned.person.name}'s open items`} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
         )}
+        <button className={s.showReadingLine ? 'icon on' : 'icon'} title={`${s.showReadingLine ? 'Hide' : 'Show'} the reading line (Ctrl+Alt+L)`} onClick={() => update({ showReadingLine: !s.showReadingLine })}>⎯</button>
         <button className="icon" onClick={restart} title="Back to start">↺</button>
         <button className="icon" onClick={() => { setPlaying(false); cancelCountdown(); setMode('edit') }} title="Edit script">✎</button>
       </div>

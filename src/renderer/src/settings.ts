@@ -23,6 +23,7 @@ export interface Settings {
   callDetect: boolean // nudge to record when a call app starts using the microphone (Windows)
   callMuted: string[] // call apps not to ask about
   speakerNames: boolean // after transcribing, tell voices apart and name people you've named before
+  showReadingLine: boolean // the yellow line across the middle while prompting
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -49,7 +50,8 @@ export const defaults: Settings = {
   showPinned: true,
   callDetect: true,
   callMuted: [],
-  speakerNames: true
+  speakerNames: true,
+  showReadingLine: true
 }
 
 export function load(): Settings {

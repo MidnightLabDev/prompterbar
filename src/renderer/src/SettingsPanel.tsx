@@ -23,6 +23,13 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
         <button className="icon" title="Close" onClick={onClose}>✕</button>
       </div>
       <div className="recap-scroll">
+        <section className="panel" id="set-prompter">
+          <div className="section-title">Prompter</div>
+          <label className="check">
+            <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
+            Show reading line <span className="hint">(the yellow line across the middle; Ctrl+Alt+L turns it on and off)</span>
+          </label>
+        </section>
         <CalendarSettings />
         <CallSettings s={s} update={update} />
         <SpeakerSettings s={s} update={update} />
