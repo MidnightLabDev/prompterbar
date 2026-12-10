@@ -30,7 +30,6 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 - Global shortcuts, so you never have to click it during a call
 - Everything is saved on your computer, with no account and no cloud
 
-- Updates itself on Windows: new versions download quietly and install when you quit
 - **Call recaps**: record a call, get a transcript made on your own computer, then a summary with decisions and action items (see below)
 
 ## Shortcuts
@@ -59,7 +58,7 @@ npm run dev
 
 ## Make a release
 
-Bump `version` in `package.json`, then push a tag (for example `git tag v0.6.1 && git push --tags`). GitHub Actions builds the Windows installer and the Mac app and publishes them to Releases. Installed copies update themselves.
+Bump `version` in `package.json`, then push a tag (for example `git tag v0.6.1 && git push --tags`). GitHub Actions builds the Windows installer and the Mac app and publishes them to Releases.
 
 ## Build the Windows installer yourself
 
@@ -68,15 +67,6 @@ npm run dist
 ```
 
 The installer and a portable `.exe` land in the `dist/` folder.
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- Committers and reviewers: [MidnightLabDev](https://github.com/MidnightLabDev)
-- Approvers: [MidnightLabDev](https://github.com/MidnightLabDev)
-
-Every release is built from this repository by GitHub Actions, and each signing request is approved by hand.
 
 ## AI scripts (optional, your own key)
 
