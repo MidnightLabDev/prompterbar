@@ -12,7 +12,8 @@
     "start": "electron-vite preview",
     "dist": "electron-vite build && electron-builder --win",
     "postinstall": "node scripts/fetch-vosk.mjs",
-    "dist:mac": "electron-vite build && electron-builder --mac"
+    "dist:mac": "electron-vite build && electron-builder --mac",
+    "test": "node tests/run.mjs"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",

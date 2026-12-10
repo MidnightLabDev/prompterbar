@@ -1,7 +1,8 @@
 // AI script tools. You bring your own key (Claude, OpenAI, or any OpenAI-compatible service such
 // as OpenRouter, Groq or a local Ollama). The key is encrypted with your system keychain and never
 // leaves this computer except in requests to the service you picked. Nothing is sent until you press a button.
-import { app, BrowserWindow, ipcMain, safeStorage } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
+import { decrypt, encrypt } from './secure'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 
@@ -39,21 +40,6 @@ function read(): Stored {
 }
 function write(s: Stored): void {
   writeFileSync(file(), JSON.stringify(s))
-}
-
-function encrypt(key: string): string {
-  if (safeStorage.isEncryptionAvailable()) return 'enc:' + safeStorage.encryptString(key).toString('base64')
-  return 'raw:' + Buffer.from(key).toString('base64')
-}
-function decrypt(v?: string): string {
-  if (!v) return ''
-  try {
-    if (v.startsWith('enc:')) return safeStorage.decryptString(Buffer.from(v.slice(4), 'base64'))
-    if (v.startsWith('raw:')) return Buffer.from(v.slice(4), 'base64').toString()
-  } catch {
-    /* key can't be read on this account */
-  }
-  return ''
 }
 
 function publicConfig(s = read()): PublicConfig {
@@ -183,7 +169,7 @@ async function stream(system: string, user: string, onText: (t: string) => void,
 
 // ---------- What each button asks for ----------
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief'
+  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief' | 'talking'
   input: string
   tone?: string // conversational | professional | energetic | calm | persuasive
   minutes?: number // target spoken length
@@ -237,6 +223,24 @@ Bullets for what the user still owes them and what they still owe the user, over
 2 or 3 bullets: questions or topics worth raising, based only on the input.
 - No preamble and nothing after the last section.`
 
+// Talking points for a meeting on your calendar, from the invite and what you know about the people on it.
+const TALKING_RULES = `You help someone prepare for a meeting that starts soon.
+You get the calendar invite (title, time, people, description) and, for people they have notes on, open action items and summaries of recent calls.
+Rules:
+- Use only what is given. Never invent facts, names, dates or promises.
+- "I" / "You" in the input is the user; "They" / "Them" is the other side.
+- Be short: the user reads this in the minute before the meeting.
+- Output Markdown with exactly these sections:
+## Goal
+One or two bullets: what this meeting is likely for, based on the invite and past calls. If unclear, say so.
+## Talking points
+3 to 6 bullets: what to raise, follow up on, or decide.
+## Open items
+What the user owes these people and what they owe the user, overdue first. If none, one bullet saying so.
+## Questions to ask
+2 or 3 bullets.
+- No preamble and nothing after the last section.`
+
 function recapLanguage(code?: string): string {
   if (!code || code === 'auto') return 'the same language as the transcript'
   const names: Record<string, string> = { en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', de: 'German', tr: 'Turkish', ur: 'Urdu', hi: 'Hindi' }
@@ -251,6 +255,11 @@ function build(job: AiJob): { system: string; user: string } {
 
 ${job.input}`
     }
+  }
+  if (job.task === 'talking') {
+    return { system: TALKING_RULES, user: `Write the talking points in ${recapLanguage(job.language)}, including the section headings.
+
+${job.input}` }
   }
   if (job.task === 'recap') {
     return {

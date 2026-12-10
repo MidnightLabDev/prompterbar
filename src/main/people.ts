@@ -116,6 +116,15 @@ function list(q = '') {
     })
 }
 
+export function personPage(id: string) {
+  return get(id)
+}
+
+/** Every person (for matching meeting invites and voices). */
+export function peopleAll(): Person[] {
+  return load().people
+}
+
 function get(id: string) {
   const s = load()
   const p = s.people.find((x) => x.id === id)
@@ -140,7 +149,7 @@ function cleanAliases(name: string, aliases: string[] = []): string[] {
   return out
 }
 
-function savePerson(patch: Partial<Person> & { name?: string }): Person {
+export function savePerson(patch: Partial<Person> & { name?: string }): Person {
   const s = load()
   const now = Date.now()
   let p = patch.id ? s.people.find((x) => x.id === patch.id) : undefined
@@ -264,12 +273,20 @@ function forRecap(recapId: string) {
   const ids = r.people ?? []
   const dismissed = new Set(s.dismissed[recapId] ?? [])
   const text = recapText(r)
-  const suggestions = s.people
+  const suggestions: { id: string; name: string; count: number; as: string }[] = s.people
     .filter((p) => !ids.includes(p.id) && !dismissed.has(p.id))
     .map((p) => ({ id: p.id, name: p.name, ...mentions(p, text) }))
     .filter((x) => x.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6)
+  // People on the calendar invite come first.
+  for (const pid of r.suggest ?? []) {
+    if (ids.includes(pid) || dismissed.has(pid)) continue
+    const p = s.people.find((x) => x.id === pid)
+    if (!p) continue
+    const i = suggestions.findIndex((x) => x.id === pid)
+    if (i >= 0) suggestions.splice(i, 1)
+    suggestions.unshift({ id: p.id, name: p.name, count: 1000, as: 'on the calendar invite' })
+  }
+  suggestions.sort((a, b) => b.count - a.count).splice(6)
   return { linked: ids.map((id) => s.people.find((p) => p.id === id)).filter(Boolean) as Person[], suggestions }
 }
 
@@ -295,7 +312,7 @@ function dismiss(recapId: string, personId: string): void {
 const isAr = (t: string) => (t.match(/[\u0600-\u06FF]/g) ?? []).length > (t.match(/[a-z]/gi) ?? []).length * 0.5
 
 /** What the AI gets for a person brief: their last few calls (summaries, or the start of the transcript) and open items. */
-function briefInput(id: string, calls = 3, perCall = 6000) {
+export function briefInput(id: string, calls = 3, perCall = 6000) {
   const g = get(id)
   if (!g) return null
   const recent = g.calls.slice(0, calls).map((c) => readRecap(c.id)).filter(Boolean) as Recap[]

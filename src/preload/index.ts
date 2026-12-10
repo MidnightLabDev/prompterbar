@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('bar', {
   setClickThrough: (on: boolean) => ipcRenderer.send('set-click-through', on),
   recenter: () => ipcRenderer.send('recenter'),
   quit: () => ipcRenderer.send('quit'),
+  openExternal: (url: string) => ipcRenderer.send('open-external', url),
   languages: (): Promise<{ id: string; label: string; sizeMb: number }[]> => ipcRenderer.invoke('model-languages'),
   speechStart: (langs: string[]): Promise<number> => ipcRenderer.invoke('speech-start', langs),
   speechAudio: (pcm: ArrayBuffer) => ipcRenderer.send('speech-audio', pcm),
@@ -31,7 +32,7 @@ contextBridge.exposeInMainWorld('bar', {
     get: (id: string) => ipcRenderer.invoke('recap-get', id),
     update: (id: string, patch: any) => ipcRenderer.invoke('recap-update', id, patch),
     remove: (id: string) => ipcRenderer.invoke('recap-delete', id),
-    start: (channels: number) => ipcRenderer.invoke('rec-start', channels),
+    start: (channels: number, meta?: any) => ipcRenderer.invoke('rec-start', channels, meta),
     chunk: (pcm: ArrayBuffer) => ipcRenderer.send('rec-chunk', pcm),
     stop: () => ipcRenderer.invoke('rec-stop'),
     info: () => ipcRenderer.invoke('whisper-info'),
@@ -59,6 +60,20 @@ contextBridge.exposeInMainWorld('bar', {
     dismiss: (recapId: string, personId: string) => ipcRenderer.invoke('people-dismiss', recapId, personId),
     briefInput: (id: string) => ipcRenderer.invoke('people-brief-input', id),
     saveFile: (name: string, text: string) => ipcRenderer.invoke('people-save-file', name, text)
+  },
+  calendar: {
+    links: () => ipcRenderer.invoke('cal-links'),
+    add: (url: string, label: string) => ipcRenderer.invoke('cal-add', url, label),
+    remove: (id: string) => ipcRenderer.invoke('cal-remove', id),
+    refresh: () => ipcRenderer.invoke('cal-refresh'),
+    upcoming: () => ipcRenderer.invoke('cal-upcoming'),
+    current: () => ipcRenderer.invoke('cal-current'),
+    talkingInput: (key: string) => ipcRenderer.invoke('cal-talking-input', key),
+    addPerson: (name: string, email: string) => ipcRenderer.invoke('cal-add-person', name, email),
+    onUpdated: (cb: () => void) => {
+      ipcRenderer.removeAllListeners('cal-updated')
+      ipcRenderer.on('cal-updated', () => cb())
+    }
   },
   ai: {
     config: () => ipcRenderer.invoke('ai-config'),

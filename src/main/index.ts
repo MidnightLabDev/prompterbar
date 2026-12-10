@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Rectangle, screen, session, systemPreferences } from 'electron'
+import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Rectangle, screen, session, shell, systemPreferences } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
@@ -6,6 +6,7 @@ import { registerSpeechIpc } from './models'
 import { registerAiIpc } from './ai'
 import { registerRecapIpc } from './recaps'
 import { registerPeopleIpc } from './people'
+import { registerCalendarIpc } from './calendar'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -138,6 +139,10 @@ ipcMain.on('recenter', () => {
   win.setBounds(boundsFor(currentMode))
 })
 ipcMain.on('quit', () => app.quit())
+// Open a meeting's join link (or a page you sent a recap to) in your browser. Web links only.
+ipcMain.on('open-external', (_e, url: string) => {
+  if (typeof url === 'string' && /^https:\/\//i.test(url)) shell.openExternal(url).catch(() => {})
+})
 
 app.whenReady().then(() => {
   // Allow the microphone (voice-follow and call recaps, processed on this computer).
@@ -147,6 +152,7 @@ app.whenReady().then(() => {
   registerAiIpc(() => win)
   registerRecapIpc(() => win)
   registerPeopleIpc(() => win)
+  registerCalendarIpc(() => win)
   // Call recaps on Windows: capture the sound of the call (system audio) without showing a picker.
   // The screen picture is dropped straight away; only the audio is kept.
   if (process.platform === 'win32') {

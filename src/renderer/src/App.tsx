@@ -11,6 +11,9 @@ import { dueLabel, isOverdue } from './peopleFormat'
 import { clock, startRecording, stopRecording, useElapsed, useRecording } from './recorder'
 import { transcribe } from './transcriber'
 import type { PersonPage, WhisperInfo } from './env'
+import MeetingPanel from './MeetingPanel'
+import SettingsPanel from './SettingsPanel'
+import { nextMeeting, untilText, useMeetings } from './meetings'
 
 type Mode = 'edit' | 'prompt'
 
@@ -39,6 +42,10 @@ export default function App() {
     setTab('people')
   }
   const [whisper, setWhisper] = useState<WhisperInfo | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState<string | null>(null) // section to show, '' = top
+  const [meetingOpen, setMeetingOpen] = useState<string | null | false>(false) // false = closed, null = list
+  const { meetings, now, reload: reloadMeetings } = useMeetings()
+  const next = nextMeeting(meetings, now)
   const recording = useRecording()
   const elapsed = useElapsed(recording)
 
@@ -377,7 +384,14 @@ export default function App() {
         const model = sRef.current.recapModel || info.defaultModel
         if (info.supported && info.engine?.downloaded && info.models.find((m) => m.id === model)?.downloaded) transcribe(id, model, sRef.current.recapLang)
       } else {
-        await startRecording(sRef.current.micId, sRef.current.recapCallAudio)
+        // During a calendar meeting, the recording is named after it and the people on the invite are offered.
+        const meta = window.bar.calendar
+          ? window.bar.calendar
+              .current()
+              .then((m) => (m ? { title: m.title, suggest: m.attendees.map((a) => a.personId).filter(Boolean) as string[] } : undefined))
+              .catch(() => undefined)
+          : Promise.resolve(undefined)
+        await startRecording(sRef.current.micId, sRef.current.recapCallAudio, meta)
         setError('')
       }
     } catch (e: any) {
@@ -450,6 +464,14 @@ export default function App() {
             <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>People</button>
           </div>
           <div className="spacer" />
+          {next && (
+            <button className="next-pill" dir="auto" title={`${next.title}. Click for details, join link and talking points.`} onClick={() => setMeetingOpen(next.key)}>
+              {next.start <= now ? 'Now' : 'Next'}: <span className="next-title">{next.title}</span> {untilText(next, now)}
+            </button>
+          )}
+          {!next && meetings.length > 0 && (
+            <button className="icon" title="Coming up on your calendar" onClick={() => setMeetingOpen(null)}>📅</button>
+          )}
           {recording && (
             <button className="rec-pill" onClick={toggleRecord} title="Recording. Click or press Ctrl+Alt+C to stop.">● {clock(elapsed)}</button>
           )}
@@ -458,6 +480,7 @@ export default function App() {
               Update to v{updateReady} ↻
             </button>
           )}
+          <button className="icon" title="Settings: calendar, call detection, speakers, Notion and Linear, reading line" onClick={() => setSettingsOpen('')}>⚙</button>
           <button className="icon" title="Move back under the camera" onClick={() => window.bar?.recenter()}>⌖</button>
           <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
         </div>
@@ -604,6 +627,33 @@ export default function App() {
           </>
         )}
         {tab !== 'script' && error && <div className="error" onClick={() => setError('')}>{error}</div>}
+
+        {meetingOpen !== false && (
+          <MeetingPanel
+            meetings={meetings}
+            now={now}
+            selected={meetingOpen}
+            onSelect={setMeetingOpen}
+            onClose={() => setMeetingOpen(false)}
+            onOpenPerson={(id) => {
+              setMeetingOpen(false)
+              openPerson(id)
+            }}
+            onChanged={reloadMeetings}
+            onOpenSettings={() => setSettingsOpen('calendar')}
+          />
+        )}
+        {settingsOpen !== null && (
+          <SettingsPanel
+            s={s}
+            update={update}
+            focus={settingsOpen}
+            onClose={() => {
+              setSettingsOpen(null)
+              reloadMeetings()
+            }}
+          />
+        )}
 
         {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
 

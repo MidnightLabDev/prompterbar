@@ -181,3 +181,14 @@ button.link { background: none; padding: 0; color: var(--soft); font-size: 11px;
 .pin-item input { margin: 1px 0 0; accent-color: var(--accent); }
 .pin-item.late { color: #f87171; }
 .items > .item, .timeline > .item { flex: none; }
+
+/* Calendar: next meeting, meeting card, settings */
+.next-pill { -webkit-app-region: no-drag; display: inline-flex; align-items: center; gap: 4px; max-width: 46%; background: var(--hover); border: 1px solid var(--line); color: var(--fg); font-size: 12px; padding: 2px 9px; border-radius: 10px; white-space: nowrap; }
+.next-pill .next-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.meeting-title { white-space: normal; font-size: 15px; }
+.invite-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 160px; overflow-y: auto; }
+.settings-panel section { flex: none; }
+.settings-panel .section-title { margin-bottom: 2px; }
+.help { line-height: 1.55; border-inline-start: 2px solid var(--line); padding-inline-start: 8px; }
+.help b { color: var(--soft); }
+.chip button:disabled { opacity: 0.4; }

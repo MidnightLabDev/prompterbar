@@ -66,7 +66,7 @@ async function callAudio(): Promise<{ stream: MediaStream | null; note: string }
   }
 }
 
-export async function startRecording(micId: string, withCallAudio: boolean): Promise<Recording> {
+export async function startRecording(micId: string, withCallAudio: boolean, meta?: Promise<{ title?: string; suggest?: string[] } | undefined>): Promise<Recording> {
   if (current) return current
   // Ask for the call audio first: it needs the click that started this.
   const call = withCallAudio ? await callAudio() : { stream: null, note: '' }
@@ -78,7 +78,7 @@ export async function startRecording(micId: string, withCallAudio: boolean): Pro
     throw e
   }
   const channels = call.stream ? 2 : 1
-  const id = await window.bar.recaps.start(channels)
+  const id = await window.bar.recaps.start(channels, await meta)
 
   const ctx = new AudioContext({ sampleRate: 16000 })
   const merger = ctx.createChannelMerger(2)

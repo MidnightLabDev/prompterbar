@@ -39,6 +39,8 @@ export interface Recap {
   summary?: string
   notes?: string
   people?: string[] // ids of people on this call (see people.ts); older recaps have none
+  suggest?: string[] // people on the calendar invite for this call: offered, never linked by themselves
+  source?: 'recorded' | 'imported'
 }
 
 const root = (): string => app.getPath('userData')
@@ -307,7 +309,7 @@ export function registerRecapIpc(getWin: () => BrowserWindow | null): void {
     return true
   })
 
-  ipcMain.handle('rec-start', (_e, channels: number) => {
+  ipcMain.handle('rec-start', (_e, channels: number, meta?: { title?: string; suggest?: string[] }) => {
     stopRecording()
     const created = Date.now()
     const id = new Date(created).toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15) + '-' + Math.random().toString(36).slice(2, 6)
@@ -316,7 +318,9 @@ export function registerRecapIpc(getWin: () => BrowserWindow | null): void {
     const fd = openSync(join(dirOf(id), 'audio.wav'), 'w')
     writeSync(fd, wavHeader(0, ch))
     rec = { id, fd, channels: ch }
-    write({ id, title: defaultTitle(new Date(created)), created, duration: 0, channels: ch, status: 'recording' })
+    const title = meta?.title?.trim() ? meta.title.trim().slice(0, 200) : defaultTitle(new Date(created))
+    const suggest = Array.isArray(meta?.suggest) ? meta!.suggest.filter((x) => typeof x === 'string').slice(0, 20) : undefined
+    write({ id, title, created, duration: 0, channels: ch, status: 'recording', ...(suggest?.length ? { suggest } : {}) })
     return id
   })
   ipcMain.on('rec-chunk', (_e, pcm: ArrayBuffer | Uint8Array) => {

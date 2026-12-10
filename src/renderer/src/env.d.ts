@@ -8,7 +8,7 @@ export interface AiConfig {
   hasKey: boolean
 }
 export interface AiJob {
-  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief'
+  task: 'write' | 'translate' | 'rewrite' | 'recap' | 'brief' | 'talking'
   input: string
   tone?: string
   minutes?: number
@@ -37,6 +37,8 @@ export interface Recap {
   summary?: string
   notes?: string
   people?: string[]
+  suggest?: string[]
+  source?: 'recorded' | 'imported'
 }
 export interface Person {
   id: string
@@ -93,6 +95,33 @@ export interface RecapPeople {
   linked: Person[]
   suggestions: { id: string; name: string; count: number; as: string }[]
 }
+export interface CalendarLink {
+  id: string
+  label: string
+  host: string
+  added: number
+  fetchedAt?: number
+  error?: string
+  name?: string
+}
+export interface MeetingAttendee {
+  name: string
+  email: string
+  organizer?: boolean
+  personId?: string
+  personName?: string
+}
+export interface Meeting {
+  key: string
+  title: string
+  start: number
+  end: number
+  location: string
+  description: string
+  join?: { url: string; service: string }
+  attendees: MeetingAttendee[]
+  calendar: string
+}
 export interface WhisperInfo {
   supported: boolean
   platform: string
@@ -119,6 +148,7 @@ declare global {
       setClickThrough: (on: boolean) => void
       recenter: () => void
       quit: () => void
+      openExternal: (url: string) => void
       languages: () => Promise<{ id: string; label: string; sizeMb: number }[]>
       speechStart: (langs: string[]) => Promise<number>
       speechAudio: (pcm: ArrayBuffer) => void
@@ -134,7 +164,7 @@ declare global {
         get: (id: string) => Promise<Recap | null>
         update: (id: string, patch: Partial<Pick<Recap, 'title' | 'notes' | 'summary'>>) => Promise<Recap | null>
         remove: (id: string) => Promise<boolean>
-        start: (channels: number) => Promise<string>
+        start: (channels: number, meta?: { title?: string; suggest?: string[] }) => Promise<string>
         chunk: (pcm: ArrayBuffer) => void
         stop: () => Promise<Recap | null>
         info: () => Promise<WhisperInfo>
@@ -159,6 +189,17 @@ declare global {
         dismiss: (recapId: string, personId: string) => Promise<void>
         briefInput: (id: string) => Promise<{ input: string; language: string; mixed: boolean } | null>
         saveFile: (name: string, text: string) => Promise<string | null>
+      }
+      calendar: {
+        links: () => Promise<CalendarLink[]>
+        add: (url: string, label: string) => Promise<{ ok?: CalendarLink[]; events?: number; error?: string }>
+        remove: (id: string) => Promise<CalendarLink[]>
+        refresh: () => Promise<CalendarLink[]>
+        upcoming: () => Promise<Meeting[]>
+        current: () => Promise<Meeting | null>
+        talkingInput: (key: string) => Promise<{ input: string; plain: string; language: string } | null>
+        addPerson: (name: string, email: string) => Promise<{ ok?: Person; error?: string }>
+        onUpdated: (cb: () => void) => void
       }
       ai: {
         config: () => Promise<AiConfig>
