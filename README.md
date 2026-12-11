@@ -1,6 +1,6 @@
 # PrompterBar
 
-**[Download for Windows](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Setup.exe)** · [Download for Mac](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Mac.dmg) · [Website](https://midnightlabdev.github.io/prompterbar/)
+**[Download for Windows](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Setup.exe)** · [Download for Mac](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Mac.dmg) · [Download for Linux](https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Linux.AppImage) · [Website](https://midnightlabdev.github.io/prompterbar/)
 
 A free, open-source teleprompter bar that sits right under your webcam, so you can read your script while looking at the camera. It stays hidden when you share your screen or record.
 
@@ -40,11 +40,11 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 ## Features
 
 - Floats at the top of your screen, right under the webcam, above Zoom, Teams and Meet
-- Hidden from screen share and screen recordings (Windows 10 version 2004 or later)
+- Hidden from screen share and screen recordings (Windows 10 version 2004 or later, and Mac; Linux does not support this)
 - Three ways to scroll:
   - **Manual**: smooth scrolling at the speed you set
   - **Talk**: scrolls while you speak and pauses when you stop. Works in any language
-  - **Voice**: follows the exact words you say, in English and Arabic, even when one script mixes both. Speech runs offline on your computer. Voice packs download once: English 40 MB, Arabic 318 MB (Modern Standard Arabic)
+  - **Voice**: follows the exact words you say in 23 languages, even when one script mixes two (for example English and Arabic). Speech runs offline on your computer. Auto picks the language from your script. Voice packs download once, most about 40 to 50 MB: English, English (India), Arabic (318 MB, Modern Standard), French, Spanish, German, Turkish, Portuguese, Italian, Dutch, Polish, Catalan, Russian, Ukrainian, Uzbek, Persian, Hindi, Gujarati, Telugu, Chinese, Japanese, Korean and Vietnamese
 - Pick your microphone, with a live level meter
 - Saved scripts library: keep as many scripts as you like, and open or drop in .txt, .md and Word (.docx) files
 - Jump points: start a line with `#` and jump between sections with Ctrl+Alt+← / →
@@ -52,7 +52,12 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 - Dark, light and high-contrast themes, adjustable text size and background
 - Drag and resize the bar anywhere; it remembers where you left it (⌖ puts it back under the camera)
 - Arabic and other right-to-left scripts work out of the box
-- Mirror mode for glass teleprompter rigs
+- Mirror and upside-down modes for glass teleprompter rigs
+- **Studio mode**: fill a whole second screen or teleprompter glass, with its own big text size (A− / A+ while reading)
+- **Phone remote**: scan a QR code and control the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen. Off until you turn it on; the link carries a secret key
+- **Clickers and foot pedals**: Page Down moves on, Page Up goes back, while you're reading
+- App in English or Arabic (⚙ → App language)
+- Windows, Mac and Linux
 - Global shortcuts, so you never have to click it during a call
 - Everything is saved on your computer, with no account and no cloud
 
@@ -92,7 +97,7 @@ npm run dev
 
 ## Make a release
 
-Bump `version` in `package.json`, then push a tag (for example `git tag v0.6.1 && git push --tags`). GitHub Actions builds the Windows installer and the Mac app and publishes them to Releases.
+Bump `version` in `package.json`, then push a tag (for example `git tag v0.6.1 && git push --tags`). GitHub Actions builds the Windows installer, the Mac app and the Linux AppImage and deb, and publishes them to Releases.
 
 ## Build the Windows installer yourself
 
@@ -221,7 +226,7 @@ A thin yellow line across the middle of the prompter, so your eyes always know w
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI, ✨ Summarize or ✨ Where we left off), sending that script, those notes, that transcript, or a person's recent call summaries (or transcripts), your notes about them and their open items to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). If you add a calendar link, PrompterBar downloads your calendar from that link (your own Google or Outlook address) every 15 minutes; the link is encrypted on your computer and a copy of the calendar is kept for when you're offline. The first time you press 🗣 Find speakers, it downloads the voice model and a small English speech model from [alphacephei.com](https://alphacephei.com/vosk/models). Notion and Linear are contacted only when you press Test, choose where to send, or Send, using your own token or key. Join links open in your own browser. Call detection only reads which apps on your computer are using the microphone and sends nothing. Call recordings, transcripts, voice fingerprints and your people pages stay on your computer and are never uploaded. Your keys, tokens and calendar links are encrypted with your system keychain and stored only on your computer.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, and, only while you have 📱 Phone remote turned on, a small page served on your own network for your phone (it needs the secret key in the QR code), downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI, ✨ Summarize or ✨ Where we left off), sending that script, those notes, that transcript, or a person's recent call summaries (or transcripts), your notes about them and their open items to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). If you add a calendar link, PrompterBar downloads your calendar from that link (your own Google or Outlook address) every 15 minutes; the link is encrypted on your computer and a copy of the calendar is kept for when you're offline. The first time you press 🗣 Find speakers, it downloads the voice model and a small English speech model from [alphacephei.com](https://alphacephei.com/vosk/models). Notion and Linear are contacted only when you press Test, choose where to send, or Send, using your own token or key. Join links open in your own browser. Call detection only reads which apps on your computer are using the microphone and sends nothing. Call recordings, transcripts, voice fingerprints and your people pages stay on your computer and are never uploaded. Your keys, tokens and calendar links are encrypted with your system keychain and stored only on your computer.
 
 ## Uninstall
 
@@ -229,7 +234,7 @@ Windows: Settings → Apps → Installed apps → PrompterBar → Uninstall. Mac
 
 ## Credits
 
-Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Speaker names: Vosk speaker model (Apache 2.0), downloaded on first use. Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2). Call transcription by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) with OpenAI Whisper models (MIT) and the Silero voice activity model (MIT), downloaded on first use.
+Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Speaker names: Vosk speaker model (Apache 2.0), downloaded on first use. Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2). QR codes via [node-qrcode](https://github.com/soldair/node-qrcode) (MIT). Call transcription by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) with OpenAI Whisper models (MIT) and the Silero voice activity model (MIT), downloaded on first use.
 
 ## Licence
 

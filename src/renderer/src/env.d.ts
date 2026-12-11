@@ -185,7 +185,15 @@ declare global {
   interface Window {
     bar: {
       onShortcut: (cb: (action: string) => void) => void
-      setMode: (mode: 'edit' | 'prompt') => void
+      setMode: (mode: 'edit' | 'prompt', displayId?: number) => void
+      displays: () => Promise<{ id: number; label: string; primary: boolean }[]>
+      clickerKeys: (on: boolean) => void
+      remote: {
+        start: () => Promise<{ url: string; qr: string } | { error: string }>
+        stop: () => Promise<void>
+        state: (s: Record<string, unknown>) => void
+        onMessage: (cb: (text: string) => void) => void
+      }
       setProtection: (on: boolean) => void
       setClickThrough: (on: boolean) => void
       recenter: () => void

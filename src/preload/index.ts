@@ -4,7 +4,18 @@ contextBridge.exposeInMainWorld('bar', {
   onShortcut: (cb: (action: string) => void) => {
     ipcRenderer.on('shortcut', (_e, action: string) => cb(action))
   },
-  setMode: (mode: 'edit' | 'prompt') => ipcRenderer.send('set-mode', mode),
+  setMode: (mode: 'edit' | 'prompt', displayId?: number) => ipcRenderer.send('set-mode', mode, displayId),
+  displays: (): Promise<{ id: number; label: string; primary: boolean }[]> => ipcRenderer.invoke('displays'),
+  clickerKeys: (on: boolean) => ipcRenderer.send('clicker-keys', on),
+  remote: {
+    start: (): Promise<{ url: string; qr: string } | { error: string }> => ipcRenderer.invoke('remote-start'),
+    stop: () => ipcRenderer.invoke('remote-stop'),
+    state: (s: Record<string, unknown>) => ipcRenderer.send('remote-state', s),
+    onMessage: (cb: (text: string) => void) => {
+      ipcRenderer.removeAllListeners('remote-message')
+      ipcRenderer.on('remote-message', (_e, t: string) => cb(t))
+    }
+  },
   setProtection: (on: boolean) => ipcRenderer.send('set-protection', on),
   setClickThrough: (on: boolean) => ipcRenderer.send('set-click-through', on),
   recenter: () => ipcRenderer.send('recenter'),

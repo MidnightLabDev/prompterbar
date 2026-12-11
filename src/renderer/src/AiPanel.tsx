@@ -1,3 +1,5 @@
+import { t } from './i18n'
+const tr = t
 import { useEffect, useRef, useState } from 'react'
 import type { AiConfig, AiJob, AiProvider } from './env'
 
@@ -98,11 +100,11 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
   const langPicker = (
     <>
       <label>
-        Language
+        {t("Language")}
         <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-          <option value="same">Same as input</option>
-          <option value="English">English</option>
-          <option value="Arabic">العربية Arabic</option>
+          <option value="same">{t("Same as input")}</option>
+          <option value="English">{t("English")}</option>
+          <option value="Arabic">{t("العربية Arabic")}</option>
         </select>
       </label>
       {language === 'Arabic' && dialectPicker()}
@@ -111,7 +113,7 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
   function dialectPicker() {
     return (
       <label>
-        Dialect
+        {t("Dialect")}
         <select value={dialect} onChange={(e) => setDialect(e.target.value)}>
           {DIALECTS.map((d) => (
             <option key={d} value={d}>{d}</option>
@@ -122,9 +124,9 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
   }
   const tonePicker = (withKeep = false) => (
     <label>
-      Tone
+      {t("Tone")}
       <select value={tone} onChange={(e) => setTone(e.target.value)}>
-        {withKeep && <option value="keep the current tone">Keep current</option>}
+        {withKeep && <option value="keep the current tone">{t("Keep current")}</option>}
         {TONES.map((t) => (
           <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>
         ))}
@@ -135,50 +137,50 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
   return (
     <div className="ai">
       <div className="ai-head">
-        <span className="brand">✨ AI scripts</span>
+        <span className="brand">{t("✨ AI scripts")}</span>
         <div className="segmented">
           {(['write', 'translate', 'rewrite'] as Tab[]).map((t) => (
             <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)} disabled={!cfg?.hasKey}>
-              {t === 'write' ? 'Write from notes' : t === 'translate' ? 'Translate' : 'Rewrite for speaking'}
+              {tr(t === 'write' ? 'Write from notes' : t === 'translate' ? 'Translate' : 'Rewrite for speaking')}
             </button>
           ))}
         </div>
         <div className="spacer" />
-        <button className={tab === 'settings' ? 'icon on' : 'icon'} title="AI settings" onClick={() => setTab('settings')}>⚙</button>
-        <button className="icon" title="Close" onClick={onClose}>✕</button>
+        <button className={tab === 'settings' ? 'icon on' : 'icon'} title={t("AI settings")} onClick={() => setTab('settings')}>⚙</button>
+        <button className="icon" title={t("Close")} onClick={onClose}>✕</button>
       </div>
 
       {tab === 'settings' && cfg && (
         <div className="ai-body">
           <div className="controls">
             <label>
-              Service
+              {t("Service")}
               <select value={cfg.provider} onChange={(e) => { setModels([]); setNote(''); save({ provider: e.target.value as AiProvider }) }}>
                 {PROVIDERS.map((p) => (
                   <option key={p.id} value={p.id}>{p.label}</option>
                 ))}
               </select>
             </label>
-            {cfg.hasKey && <span className="ok">✓ Ready</span>}
+            {cfg.hasKey && <span className="ok">{t("✓ Ready")}</span>}
           </div>
           {cfg.provider === 'custom' && (
             <div className="controls">
               <label className="grow">
-                Address
-                <input className="field grow" placeholder="http://localhost:11434/v1" defaultValue={cfg.baseUrl} onBlur={(e) => save({ baseUrl: e.target.value })} />
+                {t("Address")}
+                <input className="field grow" placeholder={t("http://localhost:11434/v1")} defaultValue={cfg.baseUrl} onBlur={(e) => save({ baseUrl: e.target.value })} />
               </label>
             </div>
           )}
           <div className="controls">
             <label className="grow">
-              API key
+              {t("API key")}
               <input className="field grow" type="password" value={key} placeholder={cfg.hasKey ? 'Saved. Paste a new one to replace it.' : 'Paste your key'} onChange={(e) => setKey(e.target.value)} />
             </label>
-            <button className="ghost" onClick={saveKey} disabled={!key.trim()}>Save key</button>
+            <button className="ghost" onClick={saveKey} disabled={!key.trim()}>{t("Save key")}</button>
           </div>
           <div className="controls">
             <label className="grow">
-              Model
+              {t("Model")}
               {models.length > 0 && !customModel ? (
                 <select
                   className="field grow"
@@ -192,17 +194,17 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
                   {models.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
-                  <option value="__other">Type another model name…</option>
+                  <option value="__other">{t("Type another model name…")}</option>
                 </select>
               ) : (
-                <input className="field grow" value={cfg.model} placeholder="Type a model, or press Load models" onChange={(e) => setCfg({ ...cfg, model: e.target.value })} onBlur={(e) => save({ model: e.target.value })} />
+                <input className="field grow" value={cfg.model} placeholder={t("Type a model, or press Load models")} onChange={(e) => setCfg({ ...cfg, model: e.target.value })} onBlur={(e) => save({ model: e.target.value })} />
               )}
             </label>
-            <button className="ghost" onClick={loadModels} disabled={!cfg.hasKey}>Load models</button>
+            <button className="ghost" onClick={loadModels} disabled={!cfg.hasKey}>{t("Load models")}</button>
           </div>
           {note && <div className="hint">{note}</div>}
           <div className="hint">
-            Your key is encrypted with your system keychain and stays on this computer. Text is sent to the service you pick only when you press a button.
+            {t("Your key is encrypted with your system keychain and stays on this computer. Text is sent to the service you pick only when you press a button.")}
             {cfg.provider === 'anthropic' && ' Get a key at console.anthropic.com.'}
             {cfg.provider === 'openai' && ' Get a key at platform.openai.com.'}
             {cfg.provider === 'custom' && ' Free and offline: install Ollama and use http://localhost:11434/v1 (no key needed). Also works with OpenRouter (https://openrouter.ai/api/v1) and Groq (https://api.groq.com/openai/v1).'}
@@ -210,7 +212,7 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
           {cfg.hasKey && (
             <div className="controls">
               <div className="spacer" />
-              <button className="primary" onClick={() => setTab('write')}>Done</button>
+              <button className="primary" onClick={() => setTab('write')}>{t("Done")}</button>
             </div>
           )}
         </div>
@@ -218,71 +220,71 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
 
       {tab === 'write' && (
         <div className="ai-body">
-          <textarea className="editor small" dir="auto" value={notes} placeholder="Paste rough notes, bullet points or an outline. Any language." onChange={(e) => setNotes(e.target.value)} />
+          <textarea className="editor small" dir="auto" value={notes} placeholder={t("Paste rough notes, bullet points or an outline. Any language.")} onChange={(e) => setNotes(e.target.value)} />
           <div className="controls">
             {tonePicker()}
             <label>
-              Length
+              {t("Length")}
               <select value={minutes} onChange={(e) => setMinutes(+e.target.value)}>
-                <option value={0.5}>30 s</option>
-                <option value={1}>1 min</option>
-                <option value={2}>2 min</option>
-                <option value={3}>3 min</option>
-                <option value={5}>5 min</option>
-                <option value={10}>10 min</option>
+                <option value={0.5}>{t("30 s")}</option>
+                <option value={1}>{t("1 min")}</option>
+                <option value={2}>{t("2 min")}</option>
+                <option value={3}>{t("3 min")}</option>
+                <option value={5}>{t("5 min")}</option>
+                <option value={10}>{t("10 min")}</option>
               </select>
             </label>
             {langPicker}
             <div className="spacer" />
-            <button className="primary" disabled={busy} onClick={() => run({ task: 'write', input: notes, tone, minutes, language, dialect })}>Write ✨</button>
+            <button className="primary" disabled={busy} onClick={() => run({ task: 'write', input: notes, tone, minutes, language, dialect })}>{t("Write ✨")}</button>
           </div>
         </div>
       )}
 
       {tab === 'translate' && (
         <div className="ai-body">
-          <div className="hint">Translates the script that is open now, so it sounds natural when spoken.</div>
+          <div className="hint">{t("Translates the script that is open now, so it sounds natural when spoken.")}</div>
           <div className="controls">
             <label>
-              Into
+              {t("Into")}
               <select value={target} onChange={(e) => setTarget(e.target.value)}>
-                <option value="English">English</option>
-                <option value="Arabic">العربية Arabic</option>
+                <option value="English">{t("English")}</option>
+                <option value="Arabic">{t("العربية Arabic")}</option>
               </select>
             </label>
             {target === 'Arabic' && dialectPicker()}
             <div className="spacer" />
-            <button className="primary" disabled={busy} onClick={() => run({ task: 'translate', input: script, language: target, dialect })}>Translate ✨</button>
+            <button className="primary" disabled={busy} onClick={() => run({ task: 'translate', input: script, language: target, dialect })}>{t("Translate ✨")}</button>
           </div>
         </div>
       )}
 
       {tab === 'rewrite' && (
         <div className="ai-body">
-          <div className="hint">Rewrites the script that is open now: shorter sentences, easier words, section jump points.</div>
+          <div className="hint">{t("Rewrites the script that is open now: shorter sentences, easier words, section jump points.")}</div>
           <div className="controls">
             {tonePicker(true)}
             {langPicker}
             <div className="spacer" />
-            <button className="primary" disabled={busy} onClick={() => run({ task: 'rewrite', input: script, tone, language, dialect })}>Rewrite ✨</button>
+            <button className="primary" disabled={busy} onClick={() => run({ task: 'rewrite', input: script, tone, language, dialect })}>{t("Rewrite ✨")}</button>
           </div>
         </div>
       )}
 
       {tab !== 'settings' && (output || busy || error) && (
         <div className="ai-out">
-          <textarea className="editor small" dir="auto" value={output} placeholder="Writing…" onChange={(e) => setOutput(e.target.value)} />
+          <textarea className="editor small" dir="auto" value={output} placeholder={t("Writing…")} onChange={(e) => setOutput(e.target.value)} />
           {error && <div className="error" onClick={() => setError('')}>{error}</div>}
           <div className="controls">
             {busy ? (
-              <button className="ghost" onClick={stop}>Stop</button>
+              <button className="ghost" onClick={stop}>{t("Stop")}</button>
             ) : (
               output && (
                 <>
-                  <button className="ghost" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>
+                  <button className="ghost" onClick={() => navigator.clipboard.writeText(output)}>{t("Copy")}</button>
                   <div className="spacer" />
-                  {tab !== 'write' && <button className="ghost" onClick={() => { onReplace(output.trim()); onClose() }}>Replace this script</button>}
-                  <button className="primary" onClick={() => { onNew(output.trim()); onClose() }}>Save as new script</button>
+                  {tab !== 'write' && <button className="ghost" onClick={() => { onReplace(output.trim()); onClose() }}>{t("Replace this script")}</button>}
+                  <button className="primary" onClick={() => { onNew(output.trim()); onClose() }}>{t("Save as new script")}</button>
                 </>
               )
             )}

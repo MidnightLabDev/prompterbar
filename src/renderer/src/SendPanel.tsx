@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { IntegrationState, Recap } from './env'
 import { toExport } from './recapFormat'
@@ -63,20 +64,20 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
   return (
     <div className="panel send-panel">
       <div className="controls">
-        <b>Send to {name}</b>
+        <b>{t("Send to")} {name}</b>
         <div className="spacer" />
-        <button className="icon" title="Close" onClick={onClose}>✕</button>
+        <button className="icon" title={t("Close")} onClick={onClose}>✕</button>
       </div>
       {!connected ? (
         <div className="controls">
-          <span className="hint grow">Add your {name} {service === 'notion' ? 'token' : 'API key'} first. It stays on this computer, encrypted.</span>
-          <button className="ghost" onClick={onOpenSettings}>Open settings</button>
+          <span className="hint grow">{t("Add your")} {name} {service === 'notion' ? 'token' : 'API key'} first. It stays on this computer, encrypted.</span>
+          <button className="ghost" onClick={onOpenSettings}>{t("Open settings")}</button>
         </div>
       ) : service === 'notion' ? (
         <>
           <div className="controls">
             <span className="grow" dir="auto">
-              Into: {st.notionTarget ? <b>{st.notionTarget.title}</b> : <span className="hint">not chosen yet</span>}
+              Into: {st.notionTarget ? <b>{st.notionTarget.title}</b> : <span className="hint">{t("not chosen yet")}</span>}
               {st.notionTarget && <span className="hint"> ({st.notionTarget.type === 'database' ? 'database: a new row' : 'page: a new sub-page'})</span>}
             </span>
             <button className="ghost" onClick={() => { setPicking((v) => !v); if (!picking && !targets.length) search() }}>{st.notionTarget ? 'Change…' : 'Choose…'}</button>
@@ -84,8 +85,8 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
           {picking && (
             <div className="picker-list">
               <div className="controls">
-                <input className="field grow" placeholder="Search your Notion pages and databases" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} />
-                <button className="ghost" disabled={busy} onClick={search}>Search</button>
+                <input className="field grow" placeholder={t("Search your Notion pages and databases")} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} />
+                <button className="ghost" disabled={busy} onClick={search}>{t("Search")}</button>
               </div>
               <div className="items short">
                 {targets.map((t) => (
@@ -98,42 +99,42 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
           )}
           <label className="check">
             <input type="checkbox" checked={st.notionTranscript} onChange={(e) => save({ notionTranscript: e.target.checked })} />
-            Include the transcript (folded away in a toggle)
+            {t("Include the transcript (folded away in a toggle)")}
           </label>
-          <div className="hint">Creates a page with the title, date, people, summary, decisions, action items as to-dos and your notes.</div>
+          <div className="hint">{t("Creates a page with the title, date, people, summary, decisions, action items as to-dos and your notes.")}</div>
         </>
       ) : (
         <>
           <div className="controls">
             <label className="grow">
-              Team
+              {t("Team")}
               <select className="grow" value={st.linearTeam?.id ?? ''} onFocus={() => !teams.length && loadTeams()} onChange={(e) => { const t = teams.find((x) => x.id === e.target.value); if (t) save({ linearTeam: t }) }}>
-                {!st.linearTeam && <option value="">Choose a team…</option>}
+                {!st.linearTeam && <option value="">{t("Choose a team…")}</option>}
                 {st.linearTeam && !teams.some((t) => t.id === st.linearTeam!.id) && <option value={st.linearTeam.id}>{st.linearTeam.name}</option>}
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>{t.name} ({t.key})</option>
                 ))}
               </select>
             </label>
-            {!teams.length && <button className="ghost" disabled={busy} onClick={loadTeams}>Load teams</button>}
+            {!teams.length && <button className="ghost" disabled={busy} onClick={loadTeams}>{t("Load teams")}</button>}
           </div>
           <div className="controls">
-            <label className="check"><input type="radio" checked={st.linearMode === 'each'} onChange={() => save({ linearMode: 'each' })} /> One issue per action item ({items})</label>
-            <label className="check"><input type="radio" checked={st.linearMode === 'one'} onChange={() => save({ linearMode: 'one' })} /> One issue with a checklist</label>
+            <label className="check"><input type="radio" checked={st.linearMode === 'each'} onChange={() => save({ linearMode: 'each' })} /> {t("One issue per action item (")}{items})</label>
+            <label className="check"><input type="radio" checked={st.linearMode === 'one'} onChange={() => save({ linearMode: 'one' })} /> {t("One issue with a checklist")}</label>
           </div>
-          {!r.summary && <div className="hint warn">Summarize the call first: the action items come from the summary.</div>}
+          {!r.summary && <div className="hint warn">{t("Summarize the call first: the action items come from the summary.")}</div>}
         </>
       )}
       {connected && (
         <div className="controls">
           <button className="primary" disabled={busy || (service === 'notion' ? !st.notionTarget : !st.linearTeam)} onClick={send}>{busy ? 'Working…' : `Send to ${name}`}</button>
-          <span className="hint">Sends this recap to {name} now, using your own {service === 'notion' ? 'token' : 'key'}.</span>
+          <span className="hint">{t("Sends this recap to")} {name} now, using your own {service === 'notion' ? 'token' : 'key'}.</span>
         </div>
       )}
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
       {done.length > 0 && (
         <div className="sent">
-          <div className="ok">Sent ✓</div>
+          <div className="ok">{t("Sent ✓")}</div>
           {done.map((d) => (
             <button key={d.url} className="link" dir="auto" onClick={() => window.bar.openExternal(d.url)}>{d.label}</button>
           ))}

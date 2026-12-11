@@ -6,13 +6,43 @@ export interface VoiceHandle {
   stop: () => void
 }
 
-// Which voice packs a script needs: Arabic letters → Arabic, Latin letters → English.
+// Common little words that give away a Latin-script language.
+const STOPWORDS: Record<string, string[]> = {
+  en: ['the', 'and', 'is', 'you', 'that', 'of', 'to', 'it', 'we', 'this', 'with', 'for'],
+  fr: ['le', 'la', 'les', 'et', 'est', 'vous', 'nous', 'une', 'des', 'pour', 'que', 'dans'],
+  es: ['el', 'los', 'las', 'y', 'es', 'que', 'una', 'para', 'por', 'con', 'del', 'como'],
+  de: ['der', 'die', 'das', 'und', 'ist', 'nicht', 'ich', 'wir', 'sie', 'mit', 'ein', 'auf'],
+  pt: ['o', 'os', 'e', 'é', 'não', 'uma', 'para', 'com', 'você', 'do', 'da', 'que'],
+  it: ['il', 'lo', 'gli', 'e', 'è', 'che', 'non', 'una', 'per', 'con', 'sono', 'della'],
+  nl: ['de', 'het', 'en', 'is', 'een', 'niet', 'ik', 'wij', 'je', 'van', 'met', 'dat'],
+  tr: ['ve', 'bir', 'bu', 'için', 'ile', 'çok', 'ben', 'biz', 'da', 'de', 'ne', 'olarak'],
+  pl: ['i', 'w', 'nie', 'się', 'na', 'jest', 'że', 'to', 'z', 'do', 'jak', 'oraz']
+}
+
+export function guessLatin(script: string): string {
+  const words = script.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
+  let best = 'en'
+  let bestScore = 0
+  for (const [lang, list] of Object.entries(STOPWORDS)) {
+    const set = new Set(list)
+    const score = words.reduce((n, w) => n + (set.has(w) ? 1 : 0), 0)
+    if (score > bestScore) [best, bestScore] = [lang, score]
+  }
+  return best
+}
+
+// Which voice packs a script needs, from the alphabets it uses.
 export function languagesFor(script: string, choice: string): string[] {
   if (choice !== 'auto') return [choice]
   const langs: string[] = []
-  if (/[\u0600-\u06FF]/.test(script)) langs.push('ar')
-  if (/[A-Za-z]/.test(script)) langs.push('en')
-  return langs.length ? langs : ['en']
+  if (/[\u0600-\u06FF]/.test(script)) langs.push(/[پچژگ]/.test(script) ? 'fa' : 'ar')
+  if (/[A-Za-z]/.test(script)) langs.push(guessLatin(script))
+  if (/[\u0400-\u04FF]/.test(script)) langs.push(/[іїєґ]/i.test(script) ? 'uk' : 'ru')
+  if (/[\u0900-\u097F]/.test(script)) langs.push('hi')
+  if (/[\u3040-\u30FF]/.test(script)) langs.push('ja')
+  else if (/[\u4E00-\u9FFF]/.test(script)) langs.push('zh')
+  if (/[\uAC00-\uD7AF]/.test(script)) langs.push('ko')
+  return langs.length ? langs.slice(0, 3) : ['en']
 }
 
 export async function startListening(

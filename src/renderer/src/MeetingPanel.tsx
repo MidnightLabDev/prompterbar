@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { Meeting } from './env'
 import { mdToHtml } from './recapFormat'
@@ -22,16 +23,16 @@ export default function MeetingPanel(p: Props) {
     <div className="ai meeting-panel">
       <div className="ai-head">
         <span className="brand">{m ? 'Meeting' : 'Coming up'}</span>
-        {m && <button className="ghost" onClick={() => p.onSelect(null)}>All meetings</button>}
+        {m && <button className="ghost" onClick={() => p.onSelect(null)}>{t("All meetings")}</button>}
         <div className="spacer" />
-        <button className="icon" title="Calendar settings" onClick={p.onOpenSettings}>⚙</button>
-        <button className="icon" title="Close" onClick={p.onClose}>✕</button>
+        <button className="icon" title={t("Calendar settings")} onClick={p.onOpenSettings}>⚙</button>
+        <button className="icon" title={t("Close")} onClick={p.onClose}>✕</button>
       </div>
       {m ? (
         <MeetingCard key={m.key} m={m} now={p.now} onOpenPerson={p.onOpenPerson} onChanged={p.onChanged} />
       ) : (
         <div className="items">
-          {!p.meetings.length && <div className="empty hint">No meetings in the next week. Add a calendar link in ⚙ Settings if you haven't yet.</div>}
+          {!p.meetings.length && <div className="empty hint">{t("No meetings in the next week. Add a calendar link in ⚙ Settings if you haven't yet.")}</div>}
           {p.meetings.map((x) => (
             <div key={x.key} className="item" onClick={() => p.onSelect(x.key)}>
               <div className="grow">
@@ -111,27 +112,27 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
       </div>
       <div className="controls">
         {m.join ? (
-          <button className="primary" onClick={() => window.bar.openExternal(m.join!.url)} title={m.join.url}>Join {m.join.service}</button>
+          <button className="primary" onClick={() => window.bar.openExternal(m.join!.url)} title={m.join.url}>{t("Join")} {m.join.service}</button>
         ) : (
-          <span className="hint">No join link in the invite{m.location ? `: ${m.location}` : ''}</span>
+          <span className="hint">{t("No join link in the invite")}{m.location ? `: ${m.location}` : ''}</span>
         )}
         {busy ? (
-          <button className="ghost" onClick={stop}>Stop</button>
+          <button className="ghost" onClick={stop}>{t("Stop")}</button>
         ) : (
-          <button className="ghost ai-btn" onClick={talkingPoints} title="From the invite, open items with these people and your last calls. Uses your AI only when you press it; works without AI too.">✨ Talking points</button>
+          <button className="ghost ai-btn" onClick={talkingPoints} title={t("From the invite, open items with these people and your last calls. Uses your AI only when you press it; works without AI too.")}>{t("✨ Talking points")}</button>
         )}
       </div>
       {points && <div className="summary" dir="auto" dangerouslySetInnerHTML={{ __html: mdToHtml(points) }} />}
       {note && <div className="hint">{note}</div>}
       {m.attendees.length > 0 && (
         <>
-          <div className="section-title">People</div>
+          <div className="section-title">{t("People")}</div>
           <div className="recap-people">
             {m.attendees.map((a) =>
               a.personId ? (
                 <span key={a.email || a.name} className="chip">
                   <button className="chip-name" dir="auto" title={`Open ${a.personName}'s page`} onClick={() => onOpenPerson(a.personId!)}>{a.personName}</button>
-                  {a.organizer && <span className="hint">organiser</span>}
+                  {a.organizer && <span className="hint">{t("organiser")}</span>}
                 </span>
               ) : (
                 <span key={a.email || a.name} className="chip suggest" title={a.email}>
@@ -145,7 +146,7 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
       )}
       {m.description && (
         <>
-          <div className="section-title">Invite</div>
+          <div className="section-title">{t("Invite")}</div>
           <div className="invite-text hint" dir="auto">{m.description}</div>
         </>
       )}

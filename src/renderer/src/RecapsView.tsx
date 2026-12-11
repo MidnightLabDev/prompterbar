@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { PersonSummary, Recap, WhisperInfo } from './env'
 import type { Settings } from './settings'
@@ -101,38 +102,38 @@ export default function RecapsView(p: Props) {
         addFiles(e.dataTransfer.files)
       }}
     >
-      {dragging && <div className="drop-hint">Drop audio or video files to import them</div>}
+      {dragging && <div className="drop-hint">{t("Drop audio or video files to import them")}</div>}
       <div className="controls recbar">
         {recording ? (
-          <button className="rec-btn on" onClick={p.onToggleRecord} title="Stop recording (Ctrl+Alt+C)">■ Stop <span className="mono">{clock(elapsed)}</span></button>
+          <button className="rec-btn on" onClick={p.onToggleRecord} title={t("Stop recording (Ctrl+Alt+C)")}>{t("■ Stop")} <span className="mono">{clock(elapsed)}</span></button>
         ) : (
-          <button className="rec-btn" onClick={p.onToggleRecord} title="Record a call (Ctrl+Alt+C)">● Record</button>
+          <button className="rec-btn" onClick={p.onToggleRecord} title={t("Record a call (Ctrl+Alt+C)")}>{t("● Record")}</button>
         )}
         {isWin ? (
-          <label className="check" title="Also record what you hear from the call (everything your computer plays)">
+          <label className="check" title={t("Also record what you hear from the call (everything your computer plays)")}>
             <input type="checkbox" checked={s.recapCallAudio} disabled={!!recording} onChange={(e) => update({ recapCallAudio: e.target.checked })} />
-            Call audio
+            {t("Call audio")}
           </label>
         ) : (
           <span className="hint">{window.bar?.platform === 'darwin' ? 'Mac: your microphone only for now' : 'Microphone only'}</span>
         )}
-        <select className="grow" value={s.micId} disabled={!!recording} onChange={(e) => update({ micId: e.target.value })} title="Microphone">
-          <option value="">Default microphone</option>
+        <select className="grow" value={s.micId} disabled={!!recording} onChange={(e) => update({ micId: e.target.value })} title={t("Microphone")}>
+          <option value="">{t("Default microphone")}</option>
           {p.mics.map((m) => (
             <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
           ))}
         </select>
-        <button className="ghost" disabled={!!imp} title="Import a recording you already have: MP3, M4A, WAV, OGG, WebM, MP4 or MOV. You can also drag files here." onClick={() => fileInput.current?.click()}>⤓ Import</button>
+        <button className="ghost" disabled={!!imp} title={t("Import a recording you already have: MP3, M4A, WAV, OGG, WebM, MP4 or MOV. You can also drag files here.")} onClick={() => fileInput.current?.click()}>{t("⤓ Import")}</button>
         <input ref={fileInput} type="file" multiple accept={IMPORT_TYPES} hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
-        <button className={showSettings ? 'icon on' : 'icon'} title="Transcription settings" onClick={() => { setShowSettings((v) => !v); p.refreshInfo() }}>⚙</button>
-        <button className="icon" title="Open the folder where recaps are kept" onClick={() => window.bar.recaps.reveal()}>📁</button>
+        <button className={showSettings ? 'icon on' : 'icon'} title={t("Transcription settings")} onClick={() => { setShowSettings((v) => !v); p.refreshInfo() }}>⚙</button>
+        <button className="icon" title={t("Open the folder where recaps are kept")} onClick={() => window.bar.recaps.reveal()}>📁</button>
       </div>
       {recording?.note && <div className="hint warn">{recording.note}</div>}
       {imp && (
         <div className="progress import-progress">
           <div className="controls">
-            <span className="grow hint" dir="auto">Importing {imp.name}{imp.left ? ` (+${imp.left} more)` : ''} · {imp.label}</span>
-            <button className="ghost" onClick={() => impCtl.current?.abort()}>Cancel</button>
+            <span className="grow hint" dir="auto">{t("Importing")} {imp.name}{imp.left ? ` (+${imp.left} more)` : ''} · {imp.label}</span>
+            <button className="ghost" onClick={() => impCtl.current?.abort()}>{t("Cancel")}</button>
           </div>
           <div className="bar"><div className="fill" style={{ width: `${imp.pct}%` }} /></div>
         </div>
@@ -152,11 +153,11 @@ export default function RecapsView(p: Props) {
 }
 
 function TranscribeSettings({ s, update, info, onClose }: { s: Settings; update: Props['update']; info: WhisperInfo | null; onClose: () => void }) {
-  if (!info) return <div className="panel hint">Checking this computer…</div>
+  if (!info) return <div className="panel hint">{t("Checking this computer…")}</div>
   if (!info.supported)
     return (
       <div className="panel">
-        <div className="hint">Transcription on Mac is coming soon. You can still record calls and keep notes.</div>
+        <div className="hint">{t("Transcription on Mac is coming soon. You can still record calls and keep notes.")}</div>
       </div>
     )
   const model = s.recapModel || info.defaultModel
@@ -164,7 +165,7 @@ function TranscribeSettings({ s, update, info, onClose }: { s: Settings; update:
     <div className="panel">
       <div className="controls">
         <label className="grow">
-          Speech model
+          {t("Speech model")}
           <select className="grow" value={model} onChange={(e) => update({ recapModel: e.target.value })}>
             {info.models.map((m) => (
               <option key={m.id} value={m.id}>
@@ -174,14 +175,14 @@ function TranscribeSettings({ s, update, info, onClose }: { s: Settings; update:
           </select>
         </label>
         <label>
-          Language
+          {t("Language")}
           <select value={s.recapLang} onChange={(e) => update({ recapLang: e.target.value })}>
             {LANGS.map((l) => (
               <option key={l.id} value={l.id}>{l.label}</option>
             ))}
           </select>
         </label>
-        <button className="icon" title="Close" onClick={onClose}>✕</button>
+        <button className="icon" title={t("Close")} onClick={onClose}>✕</button>
       </div>
       <div className="hint">
         {info.models.find((m) => m.id === model)?.note}. Runs on your {info.engine?.label}
@@ -217,7 +218,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
 
   return (
     <div className="library-list">
-      <input className="field" placeholder="Search titles, notes and transcripts" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="field" placeholder={t("Search titles, notes and transcripts")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="items">
         {!items.length && <div className="empty hint">{q ? 'Nothing found.' : 'No recordings yet. Press ● Record when your call starts, or drop a recording here to import it.'}</div>}
         {items.map((r) => (
@@ -231,7 +232,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
               </div>
             </div>
             {r.status !== 'recording' && (
-              <button className="icon" title="Delete" onClick={(e) => { e.stopPropagation(); remove(r) }}>🗑</button>
+              <button className="icon" title={t("Delete")} onClick={(e) => { e.stopPropagation(); remove(r) }}>🗑</button>
             )}
           </div>
         ))}
@@ -275,7 +276,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
     }
   }, [id])
 
-  if (!r) return <div className="hint">Loading…</div>
+  if (!r) return <div className="hint">{t("Loading…")}</div>
 
   const save = async (patch: Partial<Pick<Recap, 'title' | 'notes' | 'summary'>>) => {
     const x = await window.bar.recaps.update(id, patch)
@@ -328,7 +329,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
   return (
     <div className="recap">
       <div className="controls">
-        <button className="icon" onClick={onBack} title="All recordings">←</button>
+        <button className="icon" onClick={onBack} title={t("All recordings")}>←</button>
         <input className="field grow title-field" dir="auto" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title.trim() && title !== r.title && save({ title: title.trim() })} />
       </div>
       <div className="hint">
@@ -341,7 +342,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
 
       <div className="controls">
         {busy ? (
-          <button className="ghost" onClick={cancelTranscribe}>Cancel</button>
+          <button className="ghost" onClick={cancelTranscribe}>{t("Cancel")}</button>
         ) : (
           <button
             className={r.segments?.length ? 'ghost' : 'primary'}
@@ -353,39 +354,39 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
           </button>
         )}
         {aiBusy ? (
-          <button className="ghost" onClick={stopAi}>Stop</button>
+          <button className="ghost" onClick={stopAi}>{t("Stop")}</button>
         ) : (
-          <button className="ghost ai-btn" disabled={!r.segments?.length || busy} onClick={summarize} title="Summary, decisions and action items, using the AI service you set up">
-            ✨ Summarize
+          <button className="ghost ai-btn" disabled={!r.segments?.length || busy} onClick={summarize} title={t("Summary, decisions and action items, using the AI service you set up")}>
+            {t("✨ Summarize")}
           </button>
         )}
         {!busy && !!r.segments?.length && window.bar.speakers && (
-          <button className="ghost" disabled={!!job} onClick={() => findSpeakers(id)} title="Tell the voices apart (Speaker 1, 2…) and name people whose voice you named before. Runs on this computer; the first time it downloads a 53 MB voice model.">
+          <button className="ghost" disabled={!!job} onClick={() => findSpeakers(id)} title={t("Tell the voices apart (Speaker 1, 2…) and name people whose voice you named before. Runs on this computer; the first time it downloads a 53 MB voice model.")}>
             🗣 {r.speakers ? 'Speakers again' : 'Find speakers'}
           </button>
         )}
         <div className="spacer" />
-        <button className="icon" title="Copy as Markdown (pastes into Notion)" onClick={() => navigator.clipboard.writeText(toMarkdown(current())).then(() => flash('Copied as Markdown'))}>⧉ MD</button>
-        <button className="icon" title="Save as .md" onClick={() => window.bar.recaps.saveFile(title, 'md', toMarkdown(current())).then((f) => f && flash('Saved'))}>.md</button>
-        <button className="icon" title="Save as .txt" onClick={() => window.bar.recaps.saveFile(title, 'txt', toText(current())).then((f) => f && flash('Saved'))}>.txt</button>
-        <button className="icon" title="Save as PDF" onClick={() => window.bar.recaps.pdf(id, title, toHtml(current())).then((f) => f && flash('PDF saved'))}>PDF</button>
+        <button className="icon" title={t("Copy as Markdown (pastes into Notion)")} onClick={() => navigator.clipboard.writeText(toMarkdown(current())).then(() => flash('Copied as Markdown'))}>{t("⧉ MD")}</button>
+        <button className="icon" title={t("Save as .md")} onClick={() => window.bar.recaps.saveFile(title, 'md', toMarkdown(current())).then((f) => f && flash('Saved'))}>.md</button>
+        <button className="icon" title={t("Save as .txt")} onClick={() => window.bar.recaps.saveFile(title, 'txt', toText(current())).then((f) => f && flash('Saved'))}>.txt</button>
+        <button className="icon" title={t("Save as PDF")} onClick={() => window.bar.recaps.pdf(id, title, toHtml(current())).then((f) => f && flash('PDF saved'))}>{t("PDF")}</button>
         <span className="picker">
-          <button className={sendMenu ? 'icon on' : 'icon'} title="Send to Notion or Linear" onClick={() => setSendMenu((v) => !v)}>↗</button>
+          <button className={sendMenu ? 'icon on' : 'icon'} title={t("Send to Notion or Linear")} onClick={() => setSendMenu((v) => !v)}>↗</button>
           {sendMenu && (
             <div className="menu right" onMouseLeave={() => setSendMenu(false)}>
-              <button onClick={() => { setSendTo('notion'); setSendMenu(false) }}>Send to Notion</button>
-              <button onClick={() => { setSendTo('linear'); setSendMenu(false) }}>Send to Linear</button>
+              <button onClick={() => { setSendTo('notion'); setSendMenu(false) }}>{t("Send to Notion")}</button>
+              <button onClick={() => { setSendTo('linear'); setSendMenu(false) }}>{t("Send to Linear")}</button>
             </div>
           )}
         </span>
-        <button className="icon" title="Play the recording" onClick={() => window.bar.recaps.play(id)}>▶</button>
-        <button className="icon" title="Show the files" onClick={() => window.bar.recaps.reveal(id)}>📁</button>
-        <button className="icon" title="Delete" onClick={async () => { if (confirm(`Delete "${r.title}" and its recording?`)) { await window.bar.recaps.remove(id); onBack() } }}>🗑</button>
+        <button className="icon" title={t("Play the recording")} onClick={() => window.bar.recaps.play(id)}>▶</button>
+        <button className="icon" title={t("Show the files")} onClick={() => window.bar.recaps.reveal(id)}>📁</button>
+        <button className="icon" title={t("Delete")} onClick={async () => { if (confirm(`Delete "${r.title}" and its recording?`)) { await window.bar.recaps.remove(id); onBack() } }}>🗑</button>
       </div>
       {note && <div className="ok">{note}</div>}
       {sendTo && <SendPanel key={sendTo} r={current()} service={sendTo} onClose={() => setSendTo(null)} onOpenSettings={() => { onOpenSettings(sendTo); setSendTo(null) }} />}
-      {!r.segments?.length && !busy && needs && <div className="hint">First time only: Transcribe downloads the {needs}. After that it works offline.</div>}
-      {!info?.supported && info && <div className="hint">Transcription on Mac is coming soon. The recording and your notes are saved.</div>}
+      {!r.segments?.length && !busy && needs && <div className="hint">{t("First time only: Transcribe downloads the")} {needs}. After that it works offline.</div>}
+      {!info?.supported && info && <div className="hint">{t("Transcription on Mac is coming soon. The recording and your notes are saved.")}</div>}
 
       {busy && (
         <div className="progress">
@@ -398,7 +399,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
 
       <div className="recap-scroll">
         {summary && <div className="summary" dangerouslySetInnerHTML={{ __html: mdToHtml(summary) }} />}
-        <textarea className="editor notes" dir="auto" placeholder="Your notes" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (r.notes ?? '') && save({ notes })} />
+        <textarea className="editor notes" dir="auto" placeholder={t("Your notes")} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (r.notes ?? '') && save({ notes })} />
         {segments.length > 0 && (
           <div className="transcript">
             {segments.map((g, i) => (
@@ -428,7 +429,7 @@ function SpeakerBar({ r, onChange }: { r: Recap; onChange: (r: Recap) => void })
     const x = await window.bar.speakers.name(r.id, n, who)
     if (x) onChange(x)
   }
-  if (!sp.list.length) return <div className="hint">No clear voices found in this recording.</div>
+  if (!sp.list.length) return <div className="hint">{t("No clear voices found in this recording.")}</div>
   return (
     <div className="recap-people speakers">
       <span className="hint">{sp.scope === 'them' ? 'Voices on the call:' : 'Voices:'}</span>
@@ -437,15 +438,15 @@ function SpeakerBar({ r, onChange }: { r: Recap; onChange: (r: Recap) => void })
           <span className="dot" />
           <select dir="auto" value={e.you ? 'you' : e.personId ?? ''} onChange={(ev) => set(e.n, ev.target.value)}>
             <option value="">{`Speaker ${e.n + 1}`}</option>
-            {sp.scope === 'all' && <option value="you">You</option>}
+            {sp.scope === 'all' && <option value="you">{t("You")}</option>}
             {people.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-          {e.auto && <button className="chip-ok" title="Yes, that's them (remember this voice)" onClick={() => set(e.n, e.personId!)}>✓</button>}
+          {e.auto && <button className="chip-ok" title={t("Yes, that's them (remember this voice)")} onClick={() => set(e.n, e.personId!)}>✓</button>}
         </span>
       ))}
-      <span className="hint">Name a voice once and PrompterBar recognises it in later calls.</span>
+      <span className="hint">{t("Name a voice once and PrompterBar recognises it in later calls.")}</span>
     </div>
   )
 }

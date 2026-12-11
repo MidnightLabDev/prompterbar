@@ -1,3 +1,4 @@
+import { setUiLang, t } from './i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { load, save, ScrollMode, Settings } from './settings'
 import { advance, tokenise } from './follow'
@@ -20,16 +21,21 @@ type Mode = 'edit' | 'prompt'
 const MODES: { id: ScrollMode; label: string; tip: string }[] = [
   { id: 'manual', label: 'Manual', tip: 'Scrolls at a fixed speed' },
   { id: 'talk', label: 'Talk', tip: 'Scrolls while you speak, pauses when you stop. Any language.' },
-  { id: 'voice', label: 'Voice', tip: 'Follows the exact words you say (English and Arabic)' }
+  { id: 'voice', label: 'Voice', tip: 'Follows the exact words you say (23 languages, offline)' }
 ]
 
 export default function App() {
   const [s, setS] = useState<Settings>(load)
+  setUiLang(s.uiLang)
   const [mode, setMode] = useState<Mode>('edit')
   const [playing, setPlaying] = useState(false)
   const [count, setCount] = useState(0) // countdown number on screen
   const [error, setError] = useState('')
   const [showAi, setShowAi] = useState(false)
+  const [voicePacks, setVoicePacks] = useState<{ id: string; label: string; sizeMb: number }[]>([])
+  useEffect(() => {
+    window.bar.languages().then(setVoicePacks).catch(() => {})
+  }, [])
   const [tab, setTab] = useState<'script' | 'recaps' | 'people'>('script')
   const [recapOpen, setRecapOpen] = useState<string | null>(null)
   const [personOpen, setPersonOpen] = useState<string | null>(null)
@@ -193,8 +199,74 @@ export default function App() {
   // Keep window protection in sync with the setting.
   useEffect(() => window.bar?.setProtection(s.hidden), [s.hidden])
 
-  // Resize the window when switching between edit and prompt.
-  useEffect(() => window.bar?.setMode(mode), [mode])
+  // Resize the window when switching between edit and prompt (or fill a screen in studio mode).
+  const [displays, setDisplays] = useState<{ id: number; label: string; primary: boolean }[]>([])
+  const refreshDisplays = () => window.bar?.displays?.().then(setDisplays).catch(() => {})
+  useEffect(() => {
+    refreshDisplays()
+  }, [])
+  const studio = mode === 'prompt' && !!s.studioDisplay && displays.some((d) => d.id === s.studioDisplay)
+  useEffect(() => window.bar?.setMode(mode, studio ? s.studioDisplay : undefined), [mode, studio, s.studioDisplay])
+  const fontSize = studio ? s.studioFontSize : s.fontSize
+  const changeFont = (d: number) => {
+    const cur = sRef.current
+    const isStudio = mode === 'prompt' && !!cur.studioDisplay
+    if (isStudio) update({ studioFontSize: Math.min(200, Math.max(20, cur.studioFontSize + d * 2)) })
+    else update({ fontSize: Math.min(96, Math.max(12, cur.fontSize + d)) })
+  }
+
+  // Clickers and foot pedals (Page Up / Page Down), only while prompting.
+  useEffect(() => {
+    window.bar?.clickerKeys?.(mode === 'prompt' && s.clicker)
+    return () => window.bar?.clickerKeys?.(false)
+  }, [mode, s.clicker])
+
+  // ---------- Phone remote ----------
+  const [remote, setRemote] = useState<{ url: string; qr: string } | null>(null)
+  const [remoteOpen, setRemoteOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const noteTimer = useRef(0)
+  const openRemote = async () => {
+    setRemoteOpen(true)
+    const r = await window.bar.remote.start()
+    if ('error' in r) {
+      setRemoteOpen(false)
+      return setError(`Couldn't start the phone remote: ${r.error}`)
+    }
+    setRemote(r)
+  }
+  const stopRemote = () => {
+    window.bar.remote.stop()
+    setRemote(null)
+    setRemoteOpen(false)
+  }
+  useEffect(() => {
+    window.bar?.remote?.onMessage((t) => {
+      setNote(t)
+      window.clearTimeout(noteTimer.current)
+      noteTimer.current = window.setTimeout(() => setNote(''), 12000)
+    })
+  }, [])
+  // Tell the phone what's happening, about once a second.
+  useEffect(() => {
+    if (!remote) return
+    const tick = () => {
+      const el = scroller.current
+      const cur = sRef.current
+      const max = el ? el.scrollHeight - el.clientHeight : 0
+      window.bar.remote.state({
+        title: titleOf(cur.script),
+        mode,
+        playing: playingRef.current,
+        speed: cur.speed,
+        scrollMode: cur.scrollMode,
+        progress: mode === 'prompt' && max > 0 ? Math.min(1, offset.current / max) : 0
+      })
+    }
+    tick()
+    const t = window.setInterval(tick, 1000)
+    return () => window.clearInterval(t)
+  }, [remote, mode])
 
   const applyOffset = () => {
     if (scroller.current) scroller.current.scrollTop = offset.current
@@ -426,10 +498,10 @@ export default function App() {
   }
   const callNudge = call && (
     <div className="call-nudge" role="alert">
-      <span className="grow">📞 Call started in <b>{call.label}</b>. Record?</span>
-      <button className="rec-btn small" onClick={() => { setCall(null); toggleRecord() }}>● Record</button>
-      <button className="ghost" onClick={() => setCall(null)}>Dismiss</button>
-      <button className="link" onClick={() => muteCallApp(call.id)}>Don't ask for {call.id}</button>
+      <span className="grow">{t("📞 Call started in")} <b>{call.label}</b>. Record?</span>
+      <button className="rec-btn small" onClick={() => { setCall(null); toggleRecord() }}>{t("● Record")}</button>
+      <button className="ghost" onClick={() => setCall(null)}>{t("Dismiss")}</button>
+      <button className="link" onClick={() => muteCallApp(call.id)}>{t("Don't ask for")} {call.id}</button>
     </div>
   )
 
@@ -461,6 +533,23 @@ export default function App() {
     if (action === 'prev-mark') jumpRef.current(-1)
     if (action === 'toggle-record') toggleRecordRef.current()
     if (action === 'toggle-line') update({ showReadingLine: !sRef.current.showReadingLine })
+    if (action === 'font-up') changeFont(2)
+    if (action === 'font-down') changeFont(-2)
+    if (action === 'nudge-up' || action === 'nudge-down') {
+      const el = scroller.current
+      offset.current = Math.max(0, offset.current + (action === 'nudge-up' ? -1 : 1) * (el ? el.clientHeight / 4 : 40))
+      applyOffset()
+    }
+    if (action === 'clicker-next' || action === 'clicker-prev') {
+      const dir = action === 'clicker-next' ? 1 : -1
+      if (markerWords.length) jumpRef.current(dir)
+      else {
+        const el = scroller.current
+        offset.current = Math.max(0, offset.current + dir * (el ? el.clientHeight * 0.6 : 80))
+        applyOffset()
+      }
+    }
+    if (action === 'start' && mode === 'edit' && sRef.current.script.trim()) start()
     if (action === 'toggle-edit') {
       setPlaying(false)
       cancelCountdown()
@@ -487,12 +576,12 @@ export default function App() {
     return (
       <div className={`shell ${themeClass}`} style={shellStyle}>
         <div className="titlebar">
-          <span className="brand">PrompterBar</span>
-          {version && <span className="ver">v{version}</span>}
+          <span className="brand">{t("PrompterBar")}</span>
+          {version && <span className="ver">{t("v")}{version}</span>}
           <div className="segmented tabs">
-            <button className={tab === 'script' ? 'on' : ''} onClick={() => setTab('script')}>Script</button>
-            <button className={tab === 'recaps' ? 'on' : ''} onClick={() => setTab('recaps')}>Recaps</button>
-            <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>People</button>
+            <button className={tab === 'script' ? 'on' : ''} onClick={() => setTab('script')}>{t("Script")}</button>
+            <button className={tab === 'recaps' ? 'on' : ''} onClick={() => setTab('recaps')}>{t("Recaps")}</button>
+            <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>{t("People")}</button>
           </div>
           <div className="spacer" />
           {next && (
@@ -501,19 +590,19 @@ export default function App() {
             </button>
           )}
           {!next && meetings.length > 0 && (
-            <button className="icon" title="Coming up on your calendar" onClick={() => setMeetingOpen(null)}>📅</button>
+            <button className="icon" title={t("Coming up on your calendar")} onClick={() => setMeetingOpen(null)}>📅</button>
           )}
           {recording && (
-            <button className="rec-pill" onClick={toggleRecord} title="Recording. Click or press Ctrl+Alt+C to stop.">● {clock(elapsed)}</button>
+            <button className="rec-pill" onClick={toggleRecord} title={t("Recording. Click or press Ctrl+Alt+C to stop.")}>● {clock(elapsed)}</button>
           )}
           {updateReady && (
-            <button className="ghost update" onClick={() => window.bar?.installUpdate()} title="Restart PrompterBar to finish updating">
-              Update to v{updateReady} ↻
+            <button className="ghost update" onClick={() => window.bar?.installUpdate()} title={t("Restart PrompterBar to finish updating")}>
+              {t('Update to')} v{updateReady} ↻
             </button>
           )}
-          <button className="icon" title="Settings: calendar, call detection, speakers, Notion and Linear, reading line" onClick={() => setSettingsOpen('')}>⚙</button>
-          <button className="icon" title="Move back under the camera" onClick={() => window.bar?.recenter()}>⌖</button>
-          <button className="icon" title="Quit" onClick={() => window.bar?.quit()}>✕</button>
+          <button className="icon" title={t("Settings: calendar, call detection, speakers, Notion and Linear, reading line")} onClick={() => setSettingsOpen('')}>⚙</button>
+          <button className="icon" title={t("Move back under the camera")} onClick={() => window.bar?.recenter()}>⌖</button>
+          <button className="icon" title={t("Quit")} onClick={() => window.bar?.quit()}>✕</button>
         </div>
 
         {callNudge}
@@ -537,15 +626,15 @@ export default function App() {
         ) : (
           <>
         <div className="controls library">
-          <select className="grow" value={s.currentId} onChange={(e) => pickScript(e.target.value)} title="Your saved scripts">
+          <select className="grow" value={s.currentId} onChange={(e) => pickScript(e.target.value)} title={t("Your saved scripts")}>
             {library.map((x) => (
               <option key={x.id} value={x.id}>{x.title}</option>
             ))}
           </select>
-          <button className="ghost" onClick={() => addScript('')}>＋ New</button>
-          <button className="ghost" onClick={() => fileInput.current?.click()}>Open file…</button>
-          <button className="ghost ai-btn" onClick={() => setShowAi(true)} title="Write, translate or rewrite with AI (your own key)">✨ AI</button>
-          <button className="ghost" onClick={deleteScript} title="Delete this script">🗑</button>
+          <button className="ghost" onClick={() => addScript('')}>{t("＋ New")}</button>
+          <button className="ghost" onClick={() => fileInput.current?.click()}>{t("Open file…")}</button>
+          <button className="ghost ai-btn" onClick={() => setShowAi(true)} title={t("Write, translate or rewrite with AI (your own key)")}>{t("✨ AI")}</button>
+          <button className="ghost" onClick={deleteScript} title={t("Delete this script")}>🗑</button>
           <input ref={fileInput} type="file" accept=".txt,.md,.docx" hidden onChange={(e) => { openFile(e.target.files?.[0]); e.target.value = '' }} />
         </div>
 
@@ -553,7 +642,7 @@ export default function App() {
           <div className="pinned-line hint">
             📌 <button className="link" dir="auto" onClick={() => openPerson(pinned.person.id)}>{pinned.person.name}</button>
             {' '}· {pinnedOpen.length ? `${pinnedOpen.length} open item${pinnedOpen.length === 1 ? '' : 's'}, shown on the prompter` : 'nothing open'}
-            <button className="icon" title="Unpin" onClick={() => update({ pinnedPerson: '' })}>✕</button>
+            <button className="icon" title={t("Unpin")} onClick={() => update({ pinnedPerson: '' })}>✕</button>
           </div>
         )}
 
@@ -561,7 +650,7 @@ export default function App() {
           className="editor"
           dir="auto"
           value={s.script}
-          placeholder="Paste your script here, or drop a .txt or .docx file. Start a line with # to make a jump point."
+          placeholder={t("Paste your script here, or drop a .txt or .docx file. Start a line with # to make a jump point.")}
           onChange={(e) => editScript(e.target.value)}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -574,46 +663,47 @@ export default function App() {
         {error && <div className="error" onClick={() => setError('')}>{error}</div>}
 
         <div className="controls">
-          <div className="segmented" role="radiogroup" aria-label="Scrolling">
+          <div className="segmented" role="radiogroup" aria-label={t("Scrolling")}>
             {MODES.map((m) => (
-              <button key={m.id} title={m.tip} className={s.scrollMode === m.id ? 'on' : ''} onClick={() => update({ scrollMode: m.id })}>
-                {m.label}
+              <button key={m.id} title={t(m.tip)} className={s.scrollMode === m.id ? 'on' : ''} onClick={() => update({ scrollMode: m.id })}>
+                {t(m.label)}
               </button>
             ))}
           </div>
           {s.scrollMode === 'voice' ? (
             <label>
-              Language
+              {t("Language")}
               <select value={s.voiceLang} onChange={(e) => update({ voiceLang: e.target.value })}>
-                <option value="auto">Auto (matches your script)</option>
-                <option value="en">English (40 MB)</option>
-                <option value="ar">العربية Arabic (318 MB)</option>
+                <option value="auto">{t("Auto (matches your script)")}</option>
+                {voicePacks.map((v) => (
+                  <option key={v.id} value={v.id}>{v.label} ({v.sizeMb} MB)</option>
+                ))}
               </select>
             </label>
           ) : (
             <label>
-              Speed <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
+              {t('Speed')} <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
             </label>
           )}
           {s.scrollMode === 'talk' && (
-            <label title="How loud counts as talking">
-              Sensitivity <input type="range" min={5} max={60} value={Math.round((0.65 - s.talkGate) * 100)} onChange={(e) => update({ talkGate: 0.65 - +e.target.value / 100 })} />
+            <label title={t("How loud counts as talking")}>
+              {t('Sensitivity')} <input type="range" min={5} max={60} value={Math.round((0.65 - s.talkGate) * 100)} onChange={(e) => update({ talkGate: 0.65 - +e.target.value / 100 })} />
             </label>
           )}
         </div>
 
         <div className="controls">
           <label className="grow">
-            Mic
+            {t("Mic")}
             <select className="grow" value={s.micId} onChange={(e) => update({ micId: e.target.value })}>
-              <option value="">System default</option>
+              <option value="">{t("System default")}</option>
               {mics.map((m) => (
                 <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
               ))}
             </select>
           </label>
-          <button className={testMic ? 'ghost on' : 'ghost'} onClick={() => setTestMic((v) => !v)}>{testMic ? 'Stop test' : 'Test mic'}</button>
-          <div className="meter" title="Mic level. The line marks where Talk mode starts moving.">
+          <button className={testMic ? 'ghost on' : 'ghost'} onClick={() => setTestMic((v) => !v)}>{t(testMic ? 'Stop test' : 'Test mic')}</button>
+          <div className="meter" title={t("Mic level. The line marks where Talk mode starts moving.")}>
             <div className="fill" style={{ width: `${Math.round(level * 100)}%`, background: level > s.talkGate ? 'var(--ok)' : 'var(--muted)' }} />
             <div className="gate" style={{ left: `${Math.round(s.talkGate * 100)}%` }} />
           </div>
@@ -621,26 +711,26 @@ export default function App() {
 
         <div className="controls">
           <label>
-            Size <input type="range" min={16} max={72} value={s.fontSize} onChange={(e) => update({ fontSize: +e.target.value })} />
+            {t('Size')} <input type="range" min={16} max={72} value={s.fontSize} onChange={(e) => update({ fontSize: +e.target.value })} />
           </label>
           <label>
-            Background <input type="range" min={30} max={100} value={Math.round(s.opacity * 100)} onChange={(e) => update({ opacity: +e.target.value / 100 })} />
+            {t('Background')} <input type="range" min={30} max={100} value={Math.round(s.opacity * 100)} onChange={(e) => update({ opacity: +e.target.value / 100 })} />
           </label>
           <label>
-            Theme
+            {t("Theme")}
             <select value={s.theme} onChange={(e) => update({ theme: e.target.value as Settings['theme'] })}>
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-              <option value="contrast">High contrast</option>
+              <option value="dark">{t("Dark")}</option>
+              <option value="light">{t("Light")}</option>
+              <option value="contrast">{t("High contrast")}</option>
             </select>
           </label>
           <label>
-            Countdown
+            {t("Countdown")}
             <select value={s.countdown} onChange={(e) => update({ countdown: +e.target.value })}>
-              <option value={0}>Off</option>
-              <option value={3}>3 s</option>
-              <option value={5}>5 s</option>
-              <option value={10}>10 s</option>
+              <option value={0}>{t("Off")}</option>
+              <option value={3}>{t("3 s")}</option>
+              <option value={5}>{t("5 s")}</option>
+              <option value={10}>{t("10 s")}</option>
             </select>
           </label>
         </div>
@@ -648,18 +738,40 @@ export default function App() {
         <div className="controls">
           <label className="check">
             <input type="checkbox" checked={s.hidden} onChange={(e) => update({ hidden: e.target.checked })} />
-            Hide from screen share
+            {t("Hide from screen share")}
           </label>
           <label className="check">
             <input type="checkbox" checked={s.mirror} onChange={(e) => update({ mirror: e.target.checked })} />
-            Mirror text
+            {t("Mirror text")}
           </label>
-          <label className="check" title="The yellow line across the middle while reading (Ctrl+Alt+L)">
+          <label className="check" title={t("For rigs that hang the screen upside down")}>
+            <input type="checkbox" checked={s.flip} onChange={(e) => update({ flip: e.target.checked })} />
+            {t("Upside down")}
+          </label>
+          <label className="check" title={t("The yellow line across the middle while reading (Ctrl+Alt+L)")}>
             <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
-            Show reading line
+            {t("Show reading line")}
           </label>
           <div className="spacer" />
-          <button className="primary" onClick={start} disabled={!s.script.trim()}>Start ▶</button>
+          <button className="primary" onClick={start} disabled={!s.script.trim()}>{t("Start ▶")}</button>
+        </div>
+
+        <div className="controls">
+          <label title={t("Studio mode fills a whole screen: a second monitor or teleprompter glass. Mirror the text for glass.")}>
+            {t("Show on")}
+            <select value={displays.some((d) => d.id === s.studioDisplay) ? s.studioDisplay : 0} onFocus={refreshDisplays} onChange={(e) => update({ studioDisplay: +e.target.value })}>
+              <option value={0}>{t("This bar (under the camera)")}</option>
+              {displays.map((d) => (
+                <option key={d.id} value={d.id}>{t("Full screen on")} {d.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="check" title={t("Presentation clickers and foot pedals: Page Down moves on, Page Up goes back")}>
+            <input type="checkbox" checked={s.clicker} onChange={(e) => update({ clicker: e.target.checked })} />
+            {t("Clicker keys")}
+          </label>
+          <div className="spacer" />
+          <button className={remote ? 'ghost on' : 'ghost'} onClick={() => (remote ? setRemoteOpen(true) : openRemote())} title={t("Control the prompter from your phone on the same Wi-Fi")}>{t("📱 Phone remote")}{remote ? ' · on' : ''}</button>
         </div>
 
           </>
@@ -693,9 +805,35 @@ export default function App() {
           />
         )}
 
+        {remoteOpen && (
+          <div className="ai remote-panel">
+            <div className="ai-head">
+              <span className="brand">{t("📱 Phone remote")}</span>
+              <div className="spacer" />
+              <button className="icon" title={t("Close (the remote keeps working)")} onClick={() => setRemoteOpen(false)}>✕</button>
+            </div>
+            {!remote ? (
+              <div className="hint">{t("Starting…")}</div>
+            ) : (
+              <div className="remote-body">
+                <img src={remote.qr} alt={t("QR code for the phone remote")} width={200} height={200} />
+                <div className="remote-text">
+                  <div>{t("Scan with your phone camera. Your phone must be on the same Wi-Fi as this computer.")}</div>
+                  <div className="hint">{t("Play, pause, speed, jump, text size, and send a note to the screen. If Windows asks about network access, allow Private networks.")}</div>
+                  <div className="remote-url" dir="ltr">{remote.url}</div>
+                  <div className="controls">
+                    <button className="ghost" onClick={() => navigator.clipboard.writeText(remote.url)}>{t("Copy link")}</button>
+                    <button className="ghost" onClick={stopRemote}>{t("Turn off")}</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
 
-        {tab === 'script' && <div className="hint">Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+L reading line · Ctrl+Alt+H hide</div>}
+        {tab === 'script' && <div className="hint">{t("Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+L reading line · Ctrl+Alt+H hide")}</div>}
       </div>
     )
   }
@@ -703,12 +841,12 @@ export default function App() {
   // ---------- Prompt view ----------
   const glow = s.scrollMode !== 'manual' && playing ? level : 0
   return (
-    <div className={`shell prompt ${themeClass}`} style={shellStyle}>
-      <div className="dragstrip" title="Drag to move" />
+    <div className={`shell prompt ${themeClass}${studio ? ' studio' : ''}`} style={shellStyle}>
+      <div className="dragstrip" title={t("Drag to move")} />
       <div className="glow" style={{ opacity: Math.min(1, glow * 1.4), transform: `scaleX(${0.2 + glow * 0.8})` }} />
       {s.showReadingLine && <div className="reading-line" />}
-      <div className="scroller" ref={scroller} onWheel={onWheel}>
-        <div className="script" dir="auto" style={{ fontSize: s.fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}>
+      <div className="scroller" ref={scroller} onWheel={onWheel} style={{ transform: s.flip ? 'scaleY(-1)' : undefined }}>
+        <div className="script" dir="auto" style={{ fontSize, transform: s.mirror ? 'scaleX(-1)' : undefined }}>
           <div className="pad" />
           {tokens.map((tk, i) =>
             tk.word < 0 ? (
@@ -726,11 +864,11 @@ export default function App() {
           <div className="pad" />
         </div>
       </div>
-      {recording && <div className="rec-dot" title="Recording this call. Ctrl+Alt+C to stop.">● REC {clock(elapsed)}</div>}
+      {recording && <div className="rec-dot" title={t("Recording this call. Ctrl+Alt+C to stop.")}>{t("● REC")} {clock(elapsed)}</div>}
       {pinned && s.showPinned && (
         <div className="pin-card" title={`Open items with ${pinned.person.name}`}>
           <div className="pin-head" dir="auto">📌 {pinned.person.name}</div>
-          {!pinnedOpen.length && <div className="pin-item">Nothing open</div>}
+          {!pinnedOpen.length && <div className="pin-item">{t("Nothing open")}</div>}
           {pinnedOpen.slice(0, 4).map((it) => (
             <label key={it.id} className={`pin-item${isOverdue(it) ? ' late' : ''}`} dir="auto">
               <input type="checkbox" onChange={() => markDone(it.id)} />
@@ -742,10 +880,11 @@ export default function App() {
       )}
       {call && <div className="prompt-nudge">{callNudge}</div>}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
+      {note && <div className="remote-note" dir="auto" onClick={() => setNote('')} style={{ transform: s.mirror ? 'scaleX(-1)' : undefined }}>📱 {note}</div>}
       {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
       {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}
       <div className="mini">
-        <button className="icon" onClick={togglePlay} title="Play / pause">{playing || count ? '❚❚' : '▶'}</button>
+        <button className="icon" onClick={togglePlay} title={t("Play / pause")}>{playing || count ? '❚❚' : '▶'}</button>
         {s.scrollMode !== 'voice' && (
           <>
             <button className="icon" onClick={() => changeSpeed(-5)}>−</button>
@@ -755,8 +894,8 @@ export default function App() {
         )}
         {markerWords.length > 0 && (
           <>
-            <button className="icon" onClick={() => jump(-1)} title="Previous jump point">⤒</button>
-            <button className="icon" onClick={() => jump(1)} title="Next jump point">⤓</button>
+            <button className="icon" onClick={() => jump(-1)} title={t("Previous jump point")}>⤒</button>
+            <button className="icon" onClick={() => jump(1)} title={t("Next jump point")}>⤓</button>
           </>
         )}
         <button className="icon" title={`Mode: ${s.scrollMode}. Click to switch.`} onClick={cycleMode}>
@@ -766,8 +905,10 @@ export default function App() {
           <button className={s.showPinned ? 'icon on' : 'icon'} title={`${s.showPinned ? 'Hide' : 'Show'} ${pinned.person.name}'s open items`} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
         )}
         <button className={s.showReadingLine ? 'icon on' : 'icon'} title={`${s.showReadingLine ? 'Hide' : 'Show'} the reading line (Ctrl+Alt+L)`} onClick={() => update({ showReadingLine: !s.showReadingLine })}>⎯</button>
-        <button className="icon" onClick={restart} title="Back to start">↺</button>
-        <button className="icon" onClick={() => { setPlaying(false); cancelCountdown(); setMode('edit') }} title="Edit script">✎</button>
+        <button className="icon" onClick={() => changeFont(-2)} title={t("Smaller text")}>{t("A−")}</button>
+        <button className="icon" onClick={() => changeFont(2)} title={t("Bigger text")}>{t("A+")}</button>
+        <button className="icon" onClick={restart} title={t("Back to start")}>↺</button>
+        <button className="icon" onClick={() => { setPlaying(false); cancelCountdown(); setMode('edit') }} title={t("Edit script")}>✎</button>
       </div>
     </div>
   )

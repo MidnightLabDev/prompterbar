@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { CalendarLink } from './env'
 import type { Settings } from './settings'
@@ -18,16 +19,24 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
   return (
     <div className="ai settings-panel">
       <div className="ai-head">
-        <span className="brand">Settings</span>
+        <span className="brand">{t("Settings")}</span>
         <div className="spacer" />
-        <button className="icon" title="Close" onClick={onClose}>✕</button>
+        <button className="icon" title={t("Close")} onClick={onClose}>✕</button>
       </div>
       <div className="recap-scroll">
         <section className="panel" id="set-prompter">
-          <div className="section-title">Prompter</div>
+          <div className="section-title">{t("Prompter")}</div>
+          <label>
+            {t('App language')}
+            <select value={s.uiLang} onChange={(e) => update({ uiLang: e.target.value as Settings['uiLang'] })}>
+              <option value="auto">{t('Automatic (from Windows)')}</option>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
           <label className="check">
             <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
-            Show reading line <span className="hint">(the yellow line across the middle; Ctrl+Alt+L turns it on and off)</span>
+            {t('Show reading line')} <span className="hint">{t('(the yellow line across the middle; Ctrl+Alt+L turns it on and off)')}</span>
           </label>
         </section>
         <CalendarSettings />
@@ -72,7 +81,7 @@ function CalendarSettings() {
 
   return (
     <section className="panel" id="set-calendar">
-      <div className="section-title">Calendar <span className="hint">shows your next meeting and who's on it</span></div>
+      <div className="section-title">{t("Calendar")} <span className="hint">{t("shows your next meeting and who's on it")}</span></div>
       {links.map((l) => (
         <div key={l.id} className="controls">
           <div className="grow">
@@ -81,30 +90,30 @@ function CalendarSettings() {
               {l.error ? l.error : l.fetchedAt ? `${l.host} · checked ${new Date(l.fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : l.host}
             </div>
           </div>
-          <button className="icon" title="Remove this calendar" onClick={() => window.bar.calendar.remove(l.id).then(setLinks)}>🗑</button>
+          <button className="icon" title={t("Remove this calendar")} onClick={() => window.bar.calendar.remove(l.id).then(setLinks)}>🗑</button>
         </div>
       ))}
       <div className="controls">
-        <input className="field grow" type="password" placeholder="Paste your private calendar link (https://… or webcal://…)" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <input className="field" style={{ width: 110 }} placeholder="Name (optional)" value={label} onChange={(e) => setLabel(e.target.value)} />
+        <input className="field grow" type="password" placeholder={t("Paste your private calendar link (https://… or webcal://…)")} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input className="field" style={{ width: 110 }} placeholder={t("Name (optional)")} value={label} onChange={(e) => setLabel(e.target.value)} />
         <button className="ghost" disabled={busy || !url.trim()} onClick={add}>{busy ? 'Checking…' : 'Add'}</button>
-        {links.length > 0 && <button className="icon" title="Check for changes now" disabled={busy} onClick={refresh}>↻</button>}
+        {links.length > 0 && <button className="icon" title={t("Check for changes now")} disabled={busy} onClick={refresh}>↻</button>}
       </div>
       {msg.error && <div className="error">{msg.error}</div>}
       {msg.ok && <div className="ok">{msg.ok}</div>}
       <div className="hint">
-        The link is kept encrypted on this computer. PrompterBar downloads your calendar from it every 15 minutes and keeps a copy for when you're offline. Nothing else is sent anywhere.{' '}
+        {t("The link is kept encrypted on this computer. PrompterBar downloads your calendar from it every 15 minutes and keeps a copy for when you're offline. Nothing else is sent anywhere.")}{' '}
         <button className="link" onClick={() => setHelp((v) => !v)}>{help ? 'Hide' : 'Where do I find this link?'}</button>
       </div>
       {help && (
         <div className="hint help">
-          <b>Google Calendar:</b> open calendar.google.com on a computer → ⚙ Settings → under "Settings for my calendars" click your calendar → scroll to "Integrate calendar" → copy <b>Secret address in iCal format</b>.
+          <b>{t("Google Calendar:")}</b> open calendar.google.com on a computer → ⚙ Settings → under "Settings for my calendars" click your calendar → scroll to "Integrate calendar" → copy <b>{t("Secret address in iCal format")}</b>.
           <br />
-          <b>Outlook / Microsoft 365:</b> outlook.office.com → ⚙ Settings → Calendar → Shared calendars → "Publish a calendar" → pick your calendar and "Can view all details" → Publish → copy the <b>ICS</b> link.
+          <b>{t("Outlook / Microsoft 365:")}</b> outlook.office.com → ⚙ Settings → Calendar → Shared calendars → "Publish a calendar" → pick your calendar and "Can view all details" → Publish → copy the <b>{t("ICS")}</b> link.
           <br />
           <b>Outlook.com:</b> outlook.live.com → ⚙ → Calendar → Shared calendars → Publish a calendar → copy the ICS link.
           <br />
-          Treat this link like a password: anyone who has it can see your calendar. If it ever leaks, reset it in the same place and paste the new one here.
+          {t("Treat this link like a password: anyone who has it can see your calendar. If it ever leaks, reset it in the same place and paste the new one here.")}
         </div>
       )}
     </section>
@@ -115,17 +124,17 @@ function CallSettings({ s, update }: { s: Settings; update: Props['update'] }) {
   const platform = window.bar?.platform
   return (
     <section className="panel" id="set-calls">
-      <div className="section-title">Call detection</div>
+      <div className="section-title">{t("Call detection")}</div>
       {platform === 'win32' ? (
         <>
           <label className="check">
             <input type="checkbox" checked={s.callDetect} onChange={(e) => update({ callDetect: e.target.checked })} />
-            Ask me to record when a call starts (Zoom, Teams, Webex, Slack, Discord, Meet in your browser…)
+            {t("Ask me to record when a call starts (Zoom, Teams, Webex, Slack, Discord, Meet in your browser…)")}
           </label>
           <div className="hint">PrompterBar checks every few seconds which apps are using your microphone, the same list Windows shows in its privacy settings. It only asks; it never records by itself.</div>
           {s.callMuted.length > 0 && (
             <div className="recap-people">
-              <span className="hint">Not asking for:</span>
+              <span className="hint">{t("Not asking for:")}</span>
               {s.callMuted.map((id) => (
                 <span key={id} className="chip">
                   <span>{id}</span>
@@ -149,10 +158,10 @@ function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }
   }, [])
   return (
     <section className="panel" id="set-speakers">
-      <div className="section-title">Speaker names</div>
+      <div className="section-title">{t("Speaker names")}</div>
       <label className="check">
         <input type="checkbox" checked={s.speakerNames} onChange={(e) => update({ speakerNames: e.target.checked })} />
-        After transcribing, tell voices apart and put names on people I've named before
+        {t("After transcribing, tell voices apart and put names on people I've named before")}
       </label>
       <div className="hint">
         Works on this computer, nothing is uploaded. Lines are grouped by voice into Speaker 1, 2… In a recap, pick who a speaker is under "Voices"; their voice fingerprint (a short list of numbers, not a recording) is saved on their People page so later calls name them by themselves. You can correct any name, and forget a voice on the person's page.
@@ -166,15 +175,15 @@ function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }
 const TOKEN_HELP = {
   notion: (
     <>
-      1. Go to <b>notion.so/profile/integrations</b> (Settings → Connections → Develop or manage integrations) and press <b>New integration</b>. Give it a name like "PrompterBar", pick your workspace, type "Internal", and save.
-      <br />2. Copy the <b>Internal Integration Secret</b> (it starts with ntn_ or secret_) and paste it here.
-      <br />3. In Notion, open the page or database where recaps should go → <b>•••</b> (top right) → <b>Connections</b> → add your integration. PrompterBar can only see pages you share with it this way.
+      1. Go to <b>notion.so/profile/integrations</b> (Settings → Connections → Develop or manage integrations) and press <b>{t("New integration")}</b>. Give it a name like "PrompterBar", pick your workspace, type "Internal", and save.
+      <br />{t("2. Copy the")} <b>{t("Internal Integration Secret")}</b> (it starts with ntn_ or secret_) and paste it here.
+      <br />{t("3. In Notion, open the page or database where recaps should go →")} <b>•••</b> (top right) → <b>{t("Connections")}</b> → add your integration. PrompterBar can only see pages you share with it this way.
     </>
   ),
   linear: (
     <>
       1. In Linear, open <b>Settings → Account → Security &amp; access</b> (linear.app/settings/account/security).
-      <br />2. Under <b>Personal API keys</b>, press <b>New API key</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).
+      <br />{t("2. Under")} <b>{t("Personal API keys")}</b>{t(", press")} <b>{t("New API key")}</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).
       <br />3. Paste it here. Issues you send are created as you.
     </>
   )
@@ -212,12 +221,12 @@ function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
   }
   return (
     <section className="panel" id={`set-${service}`}>
-      <div className="section-title">{name} <span className="hint">send recaps {service === 'notion' ? 'as pages' : 'as issues'}</span></div>
+      <div className="section-title">{name} <span className="hint">{t("send recaps")} {service === 'notion' ? 'as pages' : 'as issues'}</span></div>
       {has ? (
         <div className="controls">
           <span className="grow">✓ {service === 'notion' ? 'Token' : 'API key'} saved (encrypted)</span>
           <button className="ghost" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test'}</button>
-          <button className="ghost" onClick={remove}>Remove</button>
+          <button className="ghost" onClick={remove}>{t("Remove")}</button>
         </div>
       ) : (
         <div className="controls">

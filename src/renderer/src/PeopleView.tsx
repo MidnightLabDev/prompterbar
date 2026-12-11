@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { ActionItem, PersonPage, PersonSummary } from './env'
 import { clock } from './recorder'
@@ -58,13 +59,13 @@ function PeopleList({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <div className="library-list">
       <div className="controls">
-        <input className="field grow" placeholder="Search people, companies, notes and to-dos" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="ghost" onClick={() => setAdding((v) => !v)}>＋ Add person</button>
+        <input className="field grow" placeholder={t("Search people, companies, notes and to-dos")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="ghost" onClick={() => setAdding((v) => !v)}>{t("＋ Add person")}</button>
       </div>
       {adding && (
         <div className="controls">
-          <input className="field grow" dir="auto" autoFocus placeholder="Name, for example Karim Barkouki" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          <button className="primary" disabled={!name.trim()} onClick={add}>Add</button>
+          <input className="field grow" dir="auto" autoFocus placeholder={t("Name, for example Karim Barkouki")} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+          <button className="primary" disabled={!name.trim()} onClick={add}>{t("Add")}</button>
         </div>
       )}
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
@@ -83,9 +84,9 @@ function PeopleList({ onOpen }: { onOpen: (id: string) => void }) {
               </div>
             </div>
             <div className="counts">
-              {x.openMe > 0 && <span className="badge" title="Things you owe them">You owe {x.openMe}</span>}
-              {x.openThem > 0 && <span className="badge them" title="Things they owe you">They owe {x.openThem}</span>}
-              {x.overdueItems > 0 && <span className="badge late" title="Past their due date">{x.overdueItems} overdue</span>}
+              {x.openMe > 0 && <span className="badge" title={t("Things you owe them")}>{t("You owe")} {x.openMe}</span>}
+              {x.openThem > 0 && <span className="badge them" title={t("Things they owe you")}>{t("They owe")} {x.openThem}</span>}
+              {x.overdueItems > 0 && <span className="badge late" title={t("Past their due date")}>{x.overdueItems} overdue</span>}
             </div>
           </div>
         ))}
@@ -123,8 +124,8 @@ function PersonView({ id, onBack, onOpenRecap, pinned, setPinned }: { id: string
     }
   }, [id])
 
-  if (missing) return <div className="hint">This person was deleted. <button className="ghost" onClick={onBack}>Back</button></div>
-  if (!g) return <div className="hint">Loading…</div>
+  if (missing) return <div className="hint">{t("This person was deleted.")} <button className="ghost" onClick={onBack}>{t("Back")}</button></div>
+  if (!g) return <div className="hint">{t("Loading…")}</div>
   const p = g.person
 
   const save = async (patch: Partial<PersonSummary>) => {
@@ -190,14 +191,14 @@ function PersonView({ id, onBack, onOpenRecap, pinned, setPinned }: { id: string
   return (
     <div className="recap person">
       <div className="controls">
-        <button className="icon" onClick={onBack} title="All people">←</button>
+        <button className="icon" onClick={onBack} title={t("All people")}>←</button>
         <div className="avatar big">{initials(p.name)}</div>
         <input className="field grow title-field" dir="auto" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })} />
         <button className={pinned ? 'icon on' : 'icon'} title={pinned ? 'Unpin from the prompter' : "Pin their open items to the prompter, so you see them during the call"} onClick={() => setPinned(!pinned)}>📌</button>
-        <button className="icon" title="Copy this page as Markdown" onClick={() => navigator.clipboard.writeText(md()).then(() => note('Copied as Markdown'))}>⧉ MD</button>
-        <button className="icon" title="Save as .md" onClick={() => window.bar.people.saveFile(p.name, md()).then((f) => f && note('Saved'))}>.md</button>
-        <button className={details ? 'icon on' : 'icon'} title="Details, other names and catch-up" onClick={() => { setDetails((v) => !v); window.bar.people.list('').then((l) => setOthers(l.filter((x) => x.id !== id))) }}>⚙</button>
-        <button className="icon" title="Delete this person" onClick={remove}>🗑</button>
+        <button className="icon" title={t("Copy this page as Markdown")} onClick={() => navigator.clipboard.writeText(md()).then(() => note('Copied as Markdown'))}>{t("⧉ MD")}</button>
+        <button className="icon" title={t("Save as .md")} onClick={() => window.bar.people.saveFile(p.name, md()).then((f) => f && note('Saved'))}>.md</button>
+        <button className={details ? 'icon on' : 'icon'} title={t("Details, other names and catch-up")} onClick={() => { setDetails((v) => !v); window.bar.people.list('').then((l) => setOthers(l.filter((x) => x.id !== id))) }}>⚙</button>
+        <button className="icon" title={t("Delete this person")} onClick={remove}>🗑</button>
       </div>
       <div className="hint">
         {[p.role, p.company].filter(Boolean).join(', ')}
@@ -205,7 +206,7 @@ function PersonView({ id, onBack, onOpenRecap, pinned, setPinned }: { id: string
         {lastTalked(p)}
         {` · ${p.calls} call${p.calls === 1 ? '' : 's'}`}
         {p.cadence ? <span className={p.overdue ? 'badge due' : ''}> · {catchUpLine(p)}</span> : null}
-        {p.email ? <span className="copyable" title="Click to copy" onClick={() => navigator.clipboard.writeText(p.email!).then(() => note('Email copied'))}> · {p.email}</span> : null}
+        {p.email ? <span className="copyable" title={t("Click to copy")} onClick={() => navigator.clipboard.writeText(p.email!).then(() => note('Email copied'))}> · {p.email}</span> : null}
       </div>
       {flash && <div className="ok">{flash}</div>}
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
@@ -215,28 +216,28 @@ function PersonView({ id, onBack, onOpenRecap, pinned, setPinned }: { id: string
       <div className="recap-scroll">
         <div className="controls">
           {briefBusy ? (
-            <button className="ghost" onClick={stopBrief}>Stop</button>
+            <button className="ghost" onClick={stopBrief}>{t("Stop")}</button>
           ) : (
-            <button className="ghost ai-btn" onClick={runBrief} title="A short brief from your last few calls and open items. Uses your AI only when you press it.">✨ Where we left off</button>
+            <button className="ghost ai-btn" onClick={runBrief} title={t("A short brief from your last few calls and open items. Uses your AI only when you press it.")}>{t("✨ Where we left off")}</button>
           )}
-          {brief && !briefBusy && <button className="icon" title="Hide the brief" onClick={() => { setBrief(''); setBriefNote('') }}>✕</button>}
+          {brief && !briefBusy && <button className="icon" title={t("Hide the brief")} onClick={() => { setBrief(''); setBriefNote('') }}>✕</button>}
           <div className="spacer" />
           {!p.cadence || p.overdue ? (
-            <button className="ghost" title="Count today as a catch-up, for a talk you didn't record" onClick={() => save({ lastManual: Date.now() })}>✓ Talked today</button>
+            <button className="ghost" title={t("Count today as a catch-up, for a talk you didn't record")} onClick={() => save({ lastManual: Date.now() })}>{t("✓ Talked today")}</button>
           ) : null}
         </div>
         {brief && <div className="summary" dir="auto" dangerouslySetInnerHTML={{ __html: mdToHtml(brief) }} />}
         {briefNote && <div className="hint">{briefNote}</div>}
 
         <div className="owes">
-          <ItemColumn title="You owe them" owes="me" personId={id} items={g.items.filter((x) => x.owes === 'me')} onChange={reload} onOpenRecap={onOpenRecap} />
-          <ItemColumn title="They owe you" owes="them" personId={id} items={g.items.filter((x) => x.owes === 'them')} onChange={reload} onOpenRecap={onOpenRecap} />
+          <ItemColumn title={t("You owe them")} owes="me" personId={id} items={g.items.filter((x) => x.owes === 'me')} onChange={reload} onOpenRecap={onOpenRecap} />
+          <ItemColumn title={t("They owe you")} owes="them" personId={id} items={g.items.filter((x) => x.owes === 'them')} onChange={reload} onOpenRecap={onOpenRecap} />
         </div>
 
         <textarea className="editor notes" dir="auto" placeholder={`Notes about ${p.name}: family, preferences, what matters to them…`} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== (p.notes ?? '') && save({ notes })} />
 
-        <div className="section-title">Calls</div>
-        {!g.calls.length && <div className="hint">No calls yet. Open a recap and add {p.name} under "People on this call".</div>}
+        <div className="section-title">{t("Calls")}</div>
+        {!g.calls.length && <div className="hint">{t("No calls yet. Open a recap and add")} {p.name} under "People on this call".</div>}
         <div className="timeline">
           {g.calls.map((c) => (
             <div key={c.id} className="item" onClick={() => onOpenRecap(c.id)}>
@@ -285,15 +286,15 @@ function Details({ p, others, save, onMerge }: { p: PersonSummary; others: Perso
         {p.voices ? (
           <>
             🗣 Voice known from {p.voices} call{p.voices === 1 ? '' : 's'}: later recaps name {p.name} by voice.
-            <button className="link" onClick={() => confirm(`Forget ${p.name}'s voice? Recaps keep the names already given.`) && window.bar.people.forgetVoice(p.id).then(() => save({}))}>Forget voice</button>
+            <button className="link" onClick={() => confirm(`Forget ${p.name}'s voice? Recaps keep the names already given.`) && window.bar.people.forgetVoice(p.id).then(() => save({}))}>{t("Forget voice")}</button>
           </>
         ) : (
-          <>🗣 Voice not known yet. In a recap, pick {p.name} for their speaker under "Voices" and later calls will name them by voice.</>
+          <>{t("🗣 Voice not known yet. In a recap, pick")} {p.name} for their speaker under "Voices" and later calls will name them by voice.</>
         )}
       </div>
       <div className="controls">
         <label>
-          Catch up
+          {t("Catch up")}
           <select value={p.cadence} onChange={(e) => save({ cadence: +e.target.value })}>
             {CADENCES.map((c) => (
               <option key={c.days} value={c.days}>{c.label}</option>
@@ -303,10 +304,10 @@ function Details({ p, others, save, onMerge }: { p: PersonSummary; others: Perso
         </label>
         <div className="spacer" />
         {others.length > 0 && (
-          <label title="Same person saved twice? Merge them into this page.">
-            Merge with
+          <label title={t("Same person saved twice? Merge them into this page.")}>
+            {t("Merge with")}
             <select value="" onChange={(e) => e.target.value && onMerge(e.target.value)}>
-              <option value="">Pick someone…</option>
+              <option value="">{t("Pick someone…")}</option>
               {others.map((o) => (
                 <option key={o.id} value={o.id}>{o.name}</option>
               ))}
@@ -314,7 +315,7 @@ function Details({ p, others, save, onMerge }: { p: PersonSummary; others: Perso
           </label>
         )}
       </div>
-      <div className="hint">Other names help PrompterBar spot this person in your recaps (for example a nickname or their name in Arabic). Separate them with commas.</div>
+      <div className="hint">{t("Other names help PrompterBar spot this person in your recaps (for example a nickname or their name in Arabic). Separate them with commas.")}</div>
     </div>
   )
 }
@@ -342,8 +343,8 @@ function ItemColumn({ title, owes, personId, items, onChange, onOpenRecap }: { t
       ))}
       <div className="add-item">
         <input className="field grow" dir="auto" placeholder={owes === 'me' ? 'You promised them…' : 'They promised you…'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <input className="field date" type="date" value={due} title="Due date (optional)" onChange={(e) => setDue(e.target.value)} />
-        <button className="icon" title="Add" disabled={!text.trim()} onClick={add}>＋</button>
+        <input className="field date" type="date" value={due} title={t("Due date (optional)")} onChange={(e) => setDue(e.target.value)} />
+        <button className="icon" title={t("Add")} disabled={!text.trim()} onClick={add}>＋</button>
       </div>
       {done.length > 0 && (
         <button className="link" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Hide' : 'Show'} {done.length} done</button>
@@ -376,15 +377,15 @@ function Item({ it, onChange, onOpenRecap }: { it: ActionItem; onChange: () => v
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
       ) : (
-        <span className="grow todo-text" dir={isArabic(it.text) ? 'rtl' : 'auto'} onDoubleClick={() => setEditing(true)} title="Double-click to edit">{it.text}</span>
+        <span className="grow todo-text" dir={isArabic(it.text) ? 'rtl' : 'auto'} onDoubleClick={() => setEditing(true)} title={t("Double-click to edit")}>{it.text}</span>
       )}
       <span className={`due${late ? ' late' : ''}${it.due || it.dueText ? '' : ' none'}`} title={late ? 'Overdue. Click to change the date.' : 'Due date. Click to change it.'} onClick={() => picker.current?.showPicker?.()}>
         {late ? '⚠ ' : ''}{dueLabel(it) || 'date'}
         <input ref={picker} type="date" tabIndex={-1} value={it.due ?? ''} onChange={(e) => set({ due: e.target.value })} />
       </span>
       <button className="icon" title={it.owes === 'me' ? 'Move to "They owe you"' : 'Move to "You owe them"'} onClick={() => set({ owes: it.owes === 'me' ? 'them' : 'me' })}>⇄</button>
-      {it.recapId && <button className="icon" title="Open the call this came from" onClick={() => onOpenRecap(it.recapId!)}>↗</button>}
-      <button className="icon" title="Delete" onClick={() => window.bar.people.removeItem(it.id).then(onChange)}>✕</button>
+      {it.recapId && <button className="icon" title={t("Open the call this came from")} onClick={() => onOpenRecap(it.recapId!)}>↗</button>}
+      <button className="icon" title={t("Delete")} onClick={() => window.bar.people.removeItem(it.id).then(onChange)}>✕</button>
     </div>
   )
 }

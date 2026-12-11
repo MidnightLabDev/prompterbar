@@ -10,7 +10,7 @@ export interface Settings {
   hidden: boolean // hidden from screen share
   mirror: boolean
   scrollMode: ScrollMode // Manual: fixed speed · Talk: moves while you speak · Voice: follows your words
-  voiceLang: string // 'auto' | 'en' | 'ar'
+  voiceLang: string // 'auto' or a voice pack id (en, ar, fr, …)
   micId: string // '' = system default microphone
   talkGate: number // 0-1, how loud counts as speaking in Talk mode
   countdown: number // seconds before scrolling starts (0 = off)
@@ -24,6 +24,11 @@ export interface Settings {
   callMuted: string[] // call apps not to ask about
   speakerNames: boolean // after transcribing, tell voices apart and name people you've named before
   showReadingLine: boolean // the yellow line across the middle while prompting
+  flip: boolean // upside down, for rigs that hang the screen
+  studioDisplay: number // 0 = the normal bar; otherwise the screen to fill while prompting
+  studioFontSize: number // px, text size when filling a screen
+  clicker: boolean // Page Up / Page Down from clickers and foot pedals while prompting
+  uiLang: 'auto' | 'en' | 'ar' // app menus language
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -51,7 +56,12 @@ export const defaults: Settings = {
   callDetect: true,
   callMuted: [],
   speakerNames: true,
-  showReadingLine: true
+  showReadingLine: true,
+  flip: false,
+  studioDisplay: 0,
+  studioFontSize: 64,
+  clicker: true,
+  uiLang: 'auto'
 }
 
 export function load(): Settings {

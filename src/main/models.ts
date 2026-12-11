@@ -5,19 +5,31 @@ import { Worker } from 'worker_threads'
 import extract from 'extract-zip'
 
 // Offline voice packs (Vosk, Apache 2.0). Downloaded once, kept on this computer.
-export const MODELS: Record<string, { name: string; url: string; sizeMb: number; label: string }> = {
-  en: {
-    name: 'vosk-model-small-en-us-0.15',
-    url: 'https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip',
-    sizeMb: 40,
-    label: 'English'
-  },
-  ar: {
-    name: 'vosk-model-ar-mgb2-0.4',
-    url: 'https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip',
-    sizeMb: 318,
-    label: 'العربية'
-  }
+// `marker` is a file or folder inside the pack that shows the download finished.
+export const MODELS: Record<string, { name: string; url: string; sizeMb: number; label: string; marker: string }> = {
+  'en': { name: 'vosk-model-small-en-us-0.15', url: 'https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip', sizeMb: 40, label: 'English', marker: 'am' },
+  'en-in': { name: 'vosk-model-small-en-in-0.4', url: 'https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip', sizeMb: 38, label: 'English (India)', marker: 'am' },
+  'ar': { name: 'vosk-model-ar-mgb2-0.4', url: 'https://alphacephei.com/vosk/models/vosk-model-ar-mgb2-0.4.zip', sizeMb: 318, label: 'العربية Arabic', marker: 'am' },
+  'fr': { name: 'vosk-model-small-fr-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip', sizeMb: 42, label: 'Français French', marker: 'am' },
+  'es': { name: 'vosk-model-small-es-0.42', url: 'https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip', sizeMb: 40, label: 'Español Spanish', marker: 'am' },
+  'de': { name: 'vosk-model-small-de-0.15', url: 'https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip', sizeMb: 46, label: 'Deutsch German', marker: 'am' },
+  'tr': { name: 'vosk-model-small-tr-0.3', url: 'https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip', sizeMb: 37, label: 'Türkçe Turkish', marker: 'final.mdl' },
+  'pt': { name: 'vosk-model-small-pt-0.3', url: 'https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip', sizeMb: 32, label: 'Português Portuguese', marker: 'final.mdl' },
+  'it': { name: 'vosk-model-small-it-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip', sizeMb: 50, label: 'Italiano Italian', marker: 'am' },
+  'nl': { name: 'vosk-model-small-nl-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip', sizeMb: 40, label: 'Nederlands Dutch', marker: 'am' },
+  'pl': { name: 'vosk-model-small-pl-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip', sizeMb: 53, label: 'Polski Polish', marker: 'am' },
+  'ca': { name: 'vosk-model-small-ca-0.4', url: 'https://alphacephei.com/vosk/models/vosk-model-small-ca-0.4.zip', sizeMb: 43, label: 'Català Catalan', marker: 'am' },
+  'ru': { name: 'vosk-model-small-ru-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip', sizeMb: 46, label: 'Русский Russian', marker: 'am' },
+  'uk': { name: 'vosk-model-small-uk-v3-small', url: 'https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-small.zip', sizeMb: 144, label: 'Українська Ukrainian', marker: 'am' },
+  'uz': { name: 'vosk-model-small-uz-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-uz-0.22.zip', sizeMb: 51, label: 'Oʻzbek Uzbek', marker: 'am' },
+  'fa': { name: 'vosk-model-small-fa-0.42', url: 'https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip', sizeMb: 53, label: 'فارسی Persian', marker: 'am' },
+  'hi': { name: 'vosk-model-small-hi-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip', sizeMb: 44, label: 'हिन्दी Hindi', marker: 'am' },
+  'gu': { name: 'vosk-model-small-gu-0.42', url: 'https://alphacephei.com/vosk/models/vosk-model-small-gu-0.42.zip', sizeMb: 108, label: 'ગુજરાતી Gujarati', marker: 'am' },
+  'te': { name: 'vosk-model-small-te-0.42', url: 'https://alphacephei.com/vosk/models/vosk-model-small-te-0.42.zip', sizeMb: 61, label: 'తెలుగు Telugu', marker: 'am' },
+  'zh': { name: 'vosk-model-small-cn-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip', sizeMb: 44, label: '中文 Chinese', marker: 'am' },
+  'ja': { name: 'vosk-model-small-ja-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip', sizeMb: 50, label: '日本語 Japanese', marker: 'am' },
+  'ko': { name: 'vosk-model-small-ko-0.22', url: 'https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip', sizeMb: 87, label: '한국어 Korean', marker: 'am' },
+  'vi': { name: 'vosk-model-small-vn-0.4', url: 'https://alphacephei.com/vosk/models/vosk-model-small-vn-0.4.zip', sizeMb: 34, label: 'Tiếng Việt Vietnamese', marker: 'am' }
 }
 
 export const SAMPLE_RATE = 16000
@@ -86,7 +98,7 @@ export function packReady(m: Pack, marker: string): boolean {
 export async function ensureModel(lang: string, win: BrowserWindow | null, onPct?: (pct: number) => void): Promise<string> {
   const m = MODELS[lang]
   if (!m) throw new Error(`No voice pack for "${lang}" yet`)
-  return ensurePack(m, 'am', onPct ?? ((pct) => win?.webContents.send('model-progress', pct)))
+  return ensurePack(m, m.marker, onPct ?? ((pct) => win?.webContents.send('model-progress', pct)))
 }
 
 const workers = new Map<string, Worker>()

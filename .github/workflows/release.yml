@@ -1,4 +1,4 @@
-# Builds the Windows installer and the Mac app, then publishes them as a GitHub Release.
+# Builds the Windows installer, the Mac app and the Linux AppImage/deb, then publishes them as a GitHub Release.
 # To release: bump "version" in package.json, then push a tag like v0.6.0.
 name: Release
 
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -64,3 +64,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Package and publish (Linux)
+        if: runner.os == 'Linux'
+        run: npx electron-builder --linux --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

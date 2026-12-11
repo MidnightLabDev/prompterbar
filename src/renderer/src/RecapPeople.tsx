@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { PersonSummary, RecapPeople as Linked } from './env'
 
@@ -40,18 +41,18 @@ export default function RecapPeople({ recapId, version, onOpenPerson }: { recapI
 
   return (
     <div className="recap-people">
-      <span className="hint">People on this call:</span>
+      <span className="hint">{t("People on this call:")}</span>
       {state.linked.map((p) => (
         <span key={p.id} className="chip">
           <button className="chip-name" dir="auto" title={`Open ${p.name}'s page`} onClick={() => onOpenPerson(p.id)}>{p.name}</button>
-          <button className="chip-x" title="Not on this call" onClick={() => setIds(ids.filter((x) => x !== p.id))}>✕</button>
+          <button className="chip-x" title={t("Not on this call")} onClick={() => setIds(ids.filter((x) => x !== p.id))}>✕</button>
         </span>
       ))}
       <span className="picker">
         <input
           className="field"
           dir="auto"
-          placeholder="＋ Add someone"
+          placeholder={t("＋ Add someone")}
           value={q}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -83,8 +84,8 @@ export default function RecapPeople({ recapId, version, onOpenPerson }: { recapI
       {state.suggestions.map((s) => (
         <span key={s.id} className="chip suggest" title={s.count >= 1000 ? 'On the calendar invite for this call. Click ✓ if they were on it.' : `Mentioned ${s.count}× as “${s.as}”. Click ✓ if they were on this call.`}>
           <span dir="auto">{s.name}?</span>
-          <button className="chip-ok" title="Yes, add to this call" onClick={() => add(s.id)}>✓</button>
-          <button className="chip-x" title="No, they weren't on this call" onClick={() => window.bar.people.dismiss(recapId, s.id).then(load)}>✕</button>
+          <button className="chip-ok" title={t("Yes, add to this call")} onClick={() => add(s.id)}>✓</button>
+          <button className="chip-x" title={t("No, they weren't on this call")} onClick={() => window.bar.people.dismiss(recapId, s.id).then(load)}>✕</button>
         </span>
       ))}
     </div>

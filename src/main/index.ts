@@ -10,6 +10,7 @@ import { registerCalendarIpc } from './calendar'
 import { registerCallDetectIpc } from './callDetect'
 import { registerSpeakerIpc } from './speakers'
 import { registerIntegrationIpc } from './integrations'
+import { registerRemoteIpc } from './remote'
 
 // Sizes of the bar in its two modes.
 const PROMPT_SIZE = { width: 640, height: 150 }
@@ -87,8 +88,8 @@ function createWindow(): void {
   win.setAlwaysOnTop(true, 'screen-saver')
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
 
-  win.on('moved', rememberBounds)
-  win.on('resized', rememberBounds)
+  win.on('moved', () => !studio && rememberBounds())
+  win.on('resized', () => !studio && rememberBounds())
 
   // Hide this window from screen share and recordings (Windows 10 2004+ / macOS).
   win.setContentProtection(true)
@@ -127,10 +128,34 @@ function registerShortcuts(): void {
   })
 }
 
-ipcMain.on('set-mode', (_e, mode: 'edit' | 'prompt') => {
+// Studio mode: the prompter fills a whole screen (for teleprompter glass or a second monitor).
+let studio = false
+ipcMain.on('set-mode', (_e, mode: 'edit' | 'prompt', displayId?: number) => {
   if (!win) return
   currentMode = mode
+  const display = mode === 'prompt' && displayId ? screen.getAllDisplays().find((d) => d.id === displayId) : undefined
+  if (display) {
+    studio = true
+    win.setResizable(false)
+    win.setBounds(display.bounds)
+    return
+  }
+  if (studio) {
+    studio = false
+    win.setResizable(true)
+  }
   win.setBounds(boundsFor(mode))
+})
+ipcMain.handle('displays', () => {
+  const primary = screen.getPrimaryDisplay().id
+  return screen.getAllDisplays().map((d, i) => ({ id: d.id, label: `Screen ${i + 1}${d.id === primary ? ' (main)' : ''} · ${d.size.width}×${d.size.height}`, primary: d.id === primary }))
+})
+// Presentation clickers and foot pedals send Page Up / Page Down. Only listened for while prompting.
+ipcMain.on('clicker-keys', (_e, on: boolean) => {
+  for (const k of ['PageDown', 'PageUp']) if (globalShortcut.isRegistered(k)) globalShortcut.unregister(k)
+  if (!on) return
+  globalShortcut.register('PageDown', () => send('clicker-next'))
+  globalShortcut.register('PageUp', () => send('clicker-prev'))
 })
 
 ipcMain.on('set-protection', (_e, on: boolean) => win?.setContentProtection(on))
@@ -160,6 +185,7 @@ app.whenReady().then(() => {
   registerCallDetectIpc(() => win)
   registerSpeakerIpc(() => win)
   registerIntegrationIpc()
+  registerRemoteIpc(() => win)
   // Call recaps on Windows: capture the sound of the call (system audio) without showing a picker.
   // The screen picture is dropped straight away; only the audio is kept.
   if (process.platform === 'win32') {

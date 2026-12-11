@@ -8,9 +8,23 @@ export interface Token {
 
 const ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g
 
+// Chinese and Japanese are written without spaces, so each character counts as a word.
+const CJK = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/
+const CJK_SPLIT = /([\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF])/
+
+/** Splits a word into matchable pieces: CJK characters one by one, anything else whole. */
+export function pieces(w: string): string[] {
+  if (!CJK.test(w)) return [w]
+  return w.split(CJK_SPLIT).filter((p) => p && /[\p{L}\p{N}]/u.test(p))
+}
+
 export function normalise(w: string): string {
   return w
     .toLowerCase()
+    // Accents (é, ü, ñ, ç): match with or without them.
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC')
     .replace(ARABIC_MARKS, '')
     .replace(/[إأآٱ]/g, 'ا')
     .replace(/ى/g, 'ي')
@@ -25,6 +39,19 @@ export function tokenise(script: string): { tokens: Token[]; words: string[] } {
     if (!part) continue
     if (/^\s+$/.test(part)) {
       tokens.push({ text: part, norm: '', word: -1 })
+      continue
+    }
+    if (CJK.test(part)) {
+      for (const p of part.split(CJK_SPLIT)) {
+        if (!p) continue
+        const norm = normalise(p)
+        if (!norm) {
+          tokens.push({ text: p, norm: '', word: -1 })
+          continue
+        }
+        tokens.push({ text: p, norm, word: words.length })
+        words.push(norm)
+      }
       continue
     }
     const norm = normalise(part)
@@ -54,7 +81,7 @@ function similar(a: string, b: string): boolean {
  * few heard words, returns the new position, or the same one when unsure.
  */
 export function advance(words: string[], pos: number, heard: string[]): number {
-  const recent = heard.map(normalise).filter(Boolean).slice(-5)
+  const recent = heard.flatMap(pieces).map(normalise).filter(Boolean).slice(-5)
   if (recent.length === 0) return pos
 
   const from = Math.max(0, pos - 8)
