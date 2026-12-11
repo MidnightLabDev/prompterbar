@@ -15,16 +15,27 @@ async function start(getWin: () => BrowserWindow | null): Promise<{ url: string;
   if (!server) {
     const key = randomBytes(12).toString('hex')
     setKey(key)
-    server = createServer(handle((ch, arg) => getWin()?.webContents.send(ch, arg)))
-    const port = await new Promise<number>((resolve, reject) => {
-      server!.once('error', (e: any) => {
-        // The usual port is busy: take any free one.
-        if (e.code === 'EADDRINUSE') server!.listen(0, '0.0.0.0', () => resolve((server!.address() as any).port))
-        else reject(e)
+    const srv = createServer(handle((ch, arg) => getWin()?.webContents.send(ch, arg)))
+    server = srv
+    try {
+      const port = await new Promise<number>((resolve, reject) => {
+        srv.once('error', (e: any) => {
+          // The usual port is busy: take any free one.
+          if (e.code !== 'EADDRINUSE') return reject(e)
+          srv.once('error', reject)
+          srv.listen(0, '0.0.0.0', () => resolve((srv.address() as any).port))
+        })
+        srv.listen(PORT, '0.0.0.0', () => resolve(PORT))
       })
-      server!.listen(PORT, '0.0.0.0', () => resolve(PORT))
-    })
-    url = `http://${lanAddress()}:${port}/?k=${key}`
+      // Later network errors must never crash the app.
+      srv.on('error', () => {})
+      url = `http://${lanAddress()}:${port}/?k=${key}`
+    } catch (e) {
+      server = null
+      setKey('')
+      srv.close()
+      throw e
+    }
   }
   return { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 240 }) }
 }

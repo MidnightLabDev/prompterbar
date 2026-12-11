@@ -70,15 +70,15 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
       </div>
       {!connected ? (
         <div className="controls">
-          <span className="hint grow">{t("Add your")} {name} {service === 'notion' ? 'token' : 'API key'} first. It stays on this computer, encrypted.</span>
+          <span className="hint grow">{t("Add your")} {name} {service === 'notion' ? t('token') : t('API key')} {t('first. It stays on this computer, encrypted.')}</span>
           <button className="ghost" onClick={onOpenSettings}>{t("Open settings")}</button>
         </div>
       ) : service === 'notion' ? (
         <>
           <div className="controls">
             <span className="grow" dir="auto">
-              Into: {st.notionTarget ? <b>{st.notionTarget.title}</b> : <span className="hint">{t("not chosen yet")}</span>}
-              {st.notionTarget && <span className="hint"> ({st.notionTarget.type === 'database' ? 'database: a new row' : 'page: a new sub-page'})</span>}
+              {t('Into:')} {st.notionTarget ? <b>{st.notionTarget.title}</b> : <span className="hint">{t("not chosen yet")}</span>}
+              {st.notionTarget && <span className="hint"> ({st.notionTarget.type === 'database' ? t('database: a new row') : t('page: a new sub-page')})</span>}
             </span>
             <button className="ghost" onClick={() => { setPicking((v) => !v); if (!picking && !targets.length) search() }}>{st.notionTarget ? 'Change…' : 'Choose…'}</button>
           </div>

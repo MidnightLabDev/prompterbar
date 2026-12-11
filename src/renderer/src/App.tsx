@@ -498,7 +498,7 @@ export default function App() {
   }
   const callNudge = call && (
     <div className="call-nudge" role="alert">
-      <span className="grow">{t("📞 Call started in")} <b>{call.label}</b>. Record?</span>
+      <span className="grow">{t("📞 Call started in")} <b>{call.label}</b>. {t('Record?')}</span>
       <button className="rec-btn small" onClick={() => { setCall(null); toggleRecord() }}>{t("● Record")}</button>
       <button className="ghost" onClick={() => setCall(null)}>{t("Dismiss")}</button>
       <button className="link" onClick={() => muteCallApp(call.id)}>{t("Don't ask for")} {call.id}</button>
@@ -641,7 +641,7 @@ export default function App() {
         {pinned && (
           <div className="pinned-line hint">
             📌 <button className="link" dir="auto" onClick={() => openPerson(pinned.person.id)}>{pinned.person.name}</button>
-            {' '}· {pinnedOpen.length ? `${pinnedOpen.length} open item${pinnedOpen.length === 1 ? '' : 's'}, shown on the prompter` : 'nothing open'}
+            {' '}· {pinnedOpen.length ? `${pinnedOpen.length} open item${pinnedOpen.length === 1 ? '' : 's'}, shown on the prompter` : t('nothing open')}
             <button className="icon" title={t("Unpin")} onClick={() => update({ pinnedPerson: '' })}>✕</button>
           </div>
         )}
@@ -875,14 +875,14 @@ export default function App() {
               <span><b>{it.owes === 'me' ? 'You:' : 'They:'}</b> {it.text}{dueLabel(it) ? ` · ${dueLabel(it)}` : ''}</span>
             </label>
           ))}
-          {pinnedOpen.length > 4 && <div className="pin-item">+{pinnedOpen.length - 4} more</div>}
+          {pinnedOpen.length > 4 && <div className="pin-item">+{pinnedOpen.length - 4} {t('more')}</div>}
         </div>
       )}
       {call && <div className="prompt-nudge">{callNudge}</div>}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
       {note && <div className="remote-note" dir="auto" onClick={() => setNote('')} style={{ transform: s.mirror ? 'scaleX(-1)' : undefined }}>📱 {note}</div>}
       {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
-      {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? '● Talking' : 'Paused, waiting for you'}</div>}
+      {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? t('● Talking') : t('Paused, waiting for you')}</div>}
       <div className="mini">
         <button className="icon" onClick={togglePlay} title={t("Play / pause")}>{playing || count ? '❚❚' : '▶'}</button>
         {s.scrollMode !== 'voice' && (
@@ -904,7 +904,7 @@ export default function App() {
         {pinned && (
           <button className={s.showPinned ? 'icon on' : 'icon'} title={`${s.showPinned ? 'Hide' : 'Show'} ${pinned.person.name}'s open items`} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
         )}
-        <button className={s.showReadingLine ? 'icon on' : 'icon'} title={`${s.showReadingLine ? 'Hide' : 'Show'} the reading line (Ctrl+Alt+L)`} onClick={() => update({ showReadingLine: !s.showReadingLine })}>⎯</button>
+        <button className={s.showReadingLine ? 'icon on' : 'icon'} title={s.showReadingLine ? t('Hide the reading line (Ctrl+Alt+L)') : t('Show the reading line (Ctrl+Alt+L)')} onClick={() => update({ showReadingLine: !s.showReadingLine })}>⎯</button>
         <button className="icon" onClick={() => changeFont(-2)} title={t("Smaller text")}>{t("A−")}</button>
         <button className="icon" onClick={() => changeFont(2)} title={t("Bigger text")}>{t("A+")}</button>
         <button className="icon" onClick={restart} title={t("Back to start")}>↺</button>

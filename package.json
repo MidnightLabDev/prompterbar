@@ -120,11 +120,18 @@
       "identity": null,
       "hardenedRuntime": false,
       "artifactName": "PrompterBar-Mac.${ext}",
-      "x64ArchFiles": "Contents/Resources/{vosk/**,whisper/**,app.asar.unpacked/node_modules/koffi/**}",
+      "x64ArchFiles": "Contents/Resources/{vosk/**,whisper/**,koffi/**,app.asar.unpacked/node_modules/koffi/**}",
       "extraResources": [
         {
           "from": "vendor/whisper-mac",
           "to": "whisper",
+          "filter": [
+            "**/*"
+          ]
+        },
+        {
+          "from": "vendor/koffi-mac",
+          "to": "koffi",
           "filter": [
             "**/*"
           ]

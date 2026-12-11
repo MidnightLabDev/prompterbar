@@ -71,7 +71,7 @@ function PeopleList({ onOpen }: { onOpen: (id: string) => void }) {
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
       {due > 0 && !q && <div className="hint warn">{due === 1 ? '1 person is' : `${due} people are`} due a catch-up.</div>}
       <div className="items">
-        {!items.length && <div className="empty hint">{q ? 'Nobody found.' : 'No people yet. Add someone, or open a recap and add the people on that call.'}</div>}
+        {!items.length && <div className="empty hint">{q ? t('Nobody found.') : t('No people yet. Add someone, or open a recap and add the people on that call.')}</div>}
         {items.map((x) => (
           <div key={x.id} className={`item person-row${x.overdue ? ' catchup-due' : ''}`} onClick={() => onOpen(x.id)}>
             <div className="avatar">{initials(x.name)}</div>
@@ -86,7 +86,7 @@ function PeopleList({ onOpen }: { onOpen: (id: string) => void }) {
             <div className="counts">
               {x.openMe > 0 && <span className="badge" title={t("Things you owe them")}>{t("You owe")} {x.openMe}</span>}
               {x.openThem > 0 && <span className="badge them" title={t("Things they owe you")}>{t("They owe")} {x.openThem}</span>}
-              {x.overdueItems > 0 && <span className="badge late" title={t("Past their due date")}>{x.overdueItems} overdue</span>}
+              {x.overdueItems > 0 && <span className="badge late" title={t("Past their due date")}>{x.overdueItems} {t('overdue')}</span>}
             </div>
           </div>
         ))}
@@ -194,7 +194,7 @@ function PersonView({ id, onBack, onOpenRecap, pinned, setPinned }: { id: string
         <button className="icon" onClick={onBack} title={t("All people")}>←</button>
         <div className="avatar big">{initials(p.name)}</div>
         <input className="field grow title-field" dir="auto" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })} />
-        <button className={pinned ? 'icon on' : 'icon'} title={pinned ? 'Unpin from the prompter' : "Pin their open items to the prompter, so you see them during the call"} onClick={() => setPinned(!pinned)}>📌</button>
+        <button className={pinned ? 'icon on' : 'icon'} title={pinned ? t('Unpin from the prompter') : t('Pin their open items to the prompter, so you see them during the call')} onClick={() => setPinned(!pinned)}>📌</button>
         <button className="icon" title={t("Copy this page as Markdown")} onClick={() => navigator.clipboard.writeText(md()).then(() => note('Copied as Markdown'))}>{t("⧉ MD")}</button>
         <button className="icon" title={t("Save as .md")} onClick={() => window.bar.people.saveFile(p.name, md()).then((f) => f && note('Saved'))}>.md</button>
         <button className={details ? 'icon on' : 'icon'} title={t("Details, other names and catch-up")} onClick={() => { setDetails((v) => !v); window.bar.people.list('').then((l) => setOthers(l.filter((x) => x.id !== id))) }}>⚙</button>
@@ -280,7 +280,7 @@ function Details({ p, others, save, onMerge }: { p: PersonSummary; others: Perso
         {field('email', 'Email', 'optional')}
       </div>
       <div className="controls">
-        {field('aliases', 'Also called', 'Karim B., كريم')}
+        {field('aliases', t('Also called'), 'Karim B., كريم')}
       </div>
       <div className="controls hint">
         {p.voices ? (
@@ -336,18 +336,18 @@ function ItemColumn({ title, owes, personId, items, onChange, onOpenRecap }: { t
   return (
     <div className="owe-col">
       <div className="section-title">
-        {title} <span className="hint">{open.length ? `${open.length} open` : 'nothing open'}</span>
+        {title} <span className="hint">{open.length ? `${open.length} open` : t('nothing open')}</span>
       </div>
       {open.map((it) => (
         <Item key={it.id} it={it} onChange={onChange} onOpenRecap={onOpenRecap} />
       ))}
       <div className="add-item">
-        <input className="field grow" dir="auto" placeholder={owes === 'me' ? 'You promised them…' : 'They promised you…'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <input className="field grow" dir="auto" placeholder={owes === 'me' ? t('You promised them…') : t('They promised you…')} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <input className="field date" type="date" value={due} title={t("Due date (optional)")} onChange={(e) => setDue(e.target.value)} />
         <button className="icon" title={t("Add")} disabled={!text.trim()} onClick={add}>＋</button>
       </div>
       {done.length > 0 && (
-        <button className="link" onClick={() => setShowDone((v) => !v)}>{showDone ? 'Hide' : 'Show'} {done.length} done</button>
+        <button className="link" onClick={() => setShowDone((v) => !v)}>{showDone ? t('Hide') : t('Show')} {done.length} {t('done')}</button>
       )}
       {showDone && done.map((it) => <Item key={it.id} it={it} onChange={onChange} onOpenRecap={onOpenRecap} />)}
     </div>
@@ -365,7 +365,7 @@ function Item({ it, onChange, onOpenRecap }: { it: ActionItem; onChange: () => v
   const picker = useRef<HTMLInputElement>(null)
   return (
     <div className={`todo${it.done ? ' done' : ''}${late ? ' late' : ''}`}>
-      <input type="checkbox" checked={it.done} onChange={(e) => set({ done: e.target.checked })} title={it.done ? 'Mark as open' : 'Mark as done'} />
+      <input type="checkbox" checked={it.done} onChange={(e) => set({ done: e.target.checked })} title={it.done ? t('Mark as open') : t('Mark as done')} />
       {editing ? (
         <input
           className="field grow"
@@ -379,11 +379,11 @@ function Item({ it, onChange, onOpenRecap }: { it: ActionItem; onChange: () => v
       ) : (
         <span className="grow todo-text" dir={isArabic(it.text) ? 'rtl' : 'auto'} onDoubleClick={() => setEditing(true)} title={t("Double-click to edit")}>{it.text}</span>
       )}
-      <span className={`due${late ? ' late' : ''}${it.due || it.dueText ? '' : ' none'}`} title={late ? 'Overdue. Click to change the date.' : 'Due date. Click to change it.'} onClick={() => picker.current?.showPicker?.()}>
+      <span className={`due${late ? ' late' : ''}${it.due || it.dueText ? '' : ' none'}`} title={late ? t('Overdue. Click to change the date.') : t('Due date. Click to change it.')} onClick={() => picker.current?.showPicker?.()}>
         {late ? '⚠ ' : ''}{dueLabel(it) || 'date'}
         <input ref={picker} type="date" tabIndex={-1} value={it.due ?? ''} onChange={(e) => set({ due: e.target.value })} />
       </span>
-      <button className="icon" title={it.owes === 'me' ? 'Move to "They owe you"' : 'Move to "You owe them"'} onClick={() => set({ owes: it.owes === 'me' ? 'them' : 'me' })}>⇄</button>
+      <button className="icon" title={it.owes === 'me' ? t('Move to "They owe you"') : t('Move to "You owe them"')} onClick={() => set({ owes: it.owes === 'me' ? 'them' : 'me' })}>⇄</button>
       {it.recapId && <button className="icon" title={t("Open the call this came from")} onClick={() => onOpenRecap(it.recapId!)}>↗</button>}
       <button className="icon" title={t("Delete")} onClick={() => window.bar.people.removeItem(it.id).then(onChange)}>✕</button>
     </div>

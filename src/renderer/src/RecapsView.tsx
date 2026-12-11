@@ -115,7 +115,7 @@ export default function RecapsView(p: Props) {
             {t("Call audio")}
           </label>
         ) : (
-          <span className="hint">{window.bar?.platform === 'darwin' ? 'Mac: your microphone only for now' : 'Microphone only'}</span>
+          <span className="hint">{window.bar?.platform === 'darwin' ? t('Mac: your microphone only for now') : t('Microphone only')}</span>
         )}
         <select className="grow" value={s.micId} disabled={!!recording} onChange={(e) => update({ micId: e.target.value })} title={t("Microphone")}>
           <option value="">{t("Default microphone")}</option>
@@ -139,7 +139,7 @@ export default function RecapsView(p: Props) {
         </div>
       )}
       {impError && <div className="error" onClick={() => setImpError('')}>{impError}</div>}
-      <div className="hint">Recordings stay on this computer. Tell everyone on the call that you are recording; the law in many places requires it.</div>
+      <div className="hint">{t("Recordings stay on this computer. Tell everyone on the call that you are recording; the law in many places requires it.")}</div>
 
       {showSettings && <TranscribeSettings s={s} update={update} info={info} onClose={() => setShowSettings(false)} />}
 
@@ -220,7 +220,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
     <div className="library-list">
       <input className="field" placeholder={t("Search titles, notes and transcripts")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="items">
-        {!items.length && <div className="empty hint">{q ? 'Nothing found.' : 'No recordings yet. Press ● Record when your call starts, or drop a recording here to import it.'}</div>}
+        {!items.length && <div className="empty hint">{q ? t('Nothing found.') : t('No recordings yet. Press ● Record when your call starts, or drop a recording here to import it.')}</div>}
         {items.map((r) => (
           <div key={r.id} className="item" onClick={() => r.status !== 'recording' && onOpen(r.id)}>
             <div className="grow">
@@ -228,7 +228,7 @@ function Library({ onOpen, recordingId }: { onOpen: (id: string) => void; record
               <div className="hint">
                 {dateLine(r)}
                 {r.people?.length ? ` · with ${r.people.map((x) => names[x]).filter(Boolean).join(', ')}` : ''}
-                {r.status === 'recording' ? ' · recording now' : r.status === 'transcribing' ? ' · transcribing' : r.status === 'done' ? (r.summary ? ' · summarised' : ' · transcribed') : ' · not transcribed yet'}
+                {' · '}{t(r.status === 'recording' ? 'recording now' : r.status === 'transcribing' ? 'transcribing' : r.status === 'done' ? (r.summary ? 'summarised' : 'transcribed') : 'not transcribed yet')}
               </div>
             </div>
             {r.status !== 'recording' && (
@@ -334,7 +334,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
       </div>
       <div className="hint">
         {dateLine(r)}
-        {r.source === 'imported' ? ' · imported' : r.channels === 2 ? ' · you + call audio' : ' · microphone'}
+        {' · '}{t(r.source === 'imported' ? 'imported' : r.channels === 2 ? 'you + call audio' : 'microphone')}
         {r.language ? ` · ${r.language === 'ar' ? 'Arabic' : r.language === 'en' ? 'English' : r.language}` : ''}
       </div>
       <RecapPeople recapId={id} version={`${r.segments?.length ?? 0}|${r.summary?.length ?? 0}|${r.notes?.length ?? 0}|${r.title}|${r.speakers?.at ?? 0}|${(r.people ?? []).join()}`} onOpenPerson={onOpenPerson} />
@@ -347,10 +347,10 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
           <button
             className={r.segments?.length ? 'ghost' : 'primary'}
             disabled={!info?.supported || !!job}
-            title={needs ? `First time only: downloads the ${needs}` : 'Runs on this computer'}
+            title={needs ? `First time only: downloads the ${needs}` : t('Runs on this computer')}
             onClick={() => transcribe(id, model, s.recapLang)}
           >
-            {r.segments?.length ? 'Transcribe again' : 'Transcribe'}
+            {r.segments?.length ? t('Transcribe again') : t('Transcribe')}
           </button>
         )}
         {aiBusy ? (
@@ -362,7 +362,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
         )}
         {!busy && !!r.segments?.length && window.bar.speakers && (
           <button className="ghost" disabled={!!job} onClick={() => findSpeakers(id)} title={t("Tell the voices apart (Speaker 1, 2…) and name people whose voice you named before. Runs on this computer; the first time it downloads a 53 MB voice model.")}>
-            🗣 {r.speakers ? 'Speakers again' : 'Find speakers'}
+            🗣 {r.speakers ? t('Speakers again') : t('Find speakers')}
           </button>
         )}
         <div className="spacer" />
@@ -385,7 +385,7 @@ function RecapPage({ id, s, info, onBack, refreshInfo, onOpenPerson, onOpenSetti
       </div>
       {note && <div className="ok">{note}</div>}
       {sendTo && <SendPanel key={sendTo} r={current()} service={sendTo} onClose={() => setSendTo(null)} onOpenSettings={() => { onOpenSettings(sendTo); setSendTo(null) }} />}
-      {!r.segments?.length && !busy && needs && <div className="hint">{t("First time only: Transcribe downloads the")} {needs}. After that it works offline.</div>}
+      {!r.segments?.length && !busy && needs && <div className="hint">{t("First time only: Transcribe downloads the")} {needs}. {t('After that it works offline.')}</div>}
       {!info?.supported && info && <div className="hint">{t("Transcription on Mac is coming soon. The recording and your notes are saved.")}</div>}
 
       {busy && (
@@ -432,7 +432,7 @@ function SpeakerBar({ r, onChange }: { r: Recap; onChange: (r: Recap) => void })
   if (!sp.list.length) return <div className="hint">{t("No clear voices found in this recording.")}</div>
   return (
     <div className="recap-people speakers">
-      <span className="hint">{sp.scope === 'them' ? 'Voices on the call:' : 'Voices:'}</span>
+      <span className="hint">{sp.scope === 'them' ? t('Voices on the call:') : t('Voices:')}</span>
       {sp.list.map((e) => (
         <span key={e.n} className={`chip spk spk${e.n % 6}${e.auto ? ' suggest' : ''}`} title={e.auto ? `Sounds like ${e.name} (match ${Math.round((e.score ?? 0) * 100)}%). Pick the right person if this is wrong, or ✓ to confirm.` : `${lines(e.n)} lines`}>
           <span className="dot" />

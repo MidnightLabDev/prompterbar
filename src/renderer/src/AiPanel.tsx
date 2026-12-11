@@ -174,7 +174,7 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
           <div className="controls">
             <label className="grow">
               {t("API key")}
-              <input className="field grow" type="password" value={key} placeholder={cfg.hasKey ? 'Saved. Paste a new one to replace it.' : 'Paste your key'} onChange={(e) => setKey(e.target.value)} />
+              <input className="field grow" type="password" value={key} placeholder={cfg.hasKey ? tr('Saved. Paste a new one to replace it.') : tr('Paste your key')} onChange={(e) => setKey(e.target.value)} />
             </label>
             <button className="ghost" onClick={saveKey} disabled={!key.trim()}>{t("Save key")}</button>
           </div>
@@ -190,7 +190,7 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
                     save({ model: e.target.value })
                   }}
                 >
-                  {!models.includes(cfg.model) && <option value="">{cfg.model || 'Pick a model'}</option>}
+                  {!models.includes(cfg.model) && <option value="">{cfg.model || tr('Pick a model')}</option>}
                   {models.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}
@@ -205,9 +205,9 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
           {note && <div className="hint">{note}</div>}
           <div className="hint">
             {t("Your key is encrypted with your system keychain and stays on this computer. Text is sent to the service you pick only when you press a button.")}
-            {cfg.provider === 'anthropic' && ' Get a key at console.anthropic.com.'}
-            {cfg.provider === 'openai' && ' Get a key at platform.openai.com.'}
-            {cfg.provider === 'custom' && ' Free and offline: install Ollama and use http://localhost:11434/v1 (no key needed). Also works with OpenRouter (https://openrouter.ai/api/v1) and Groq (https://api.groq.com/openai/v1).'}
+            {cfg.provider === 'anthropic' && ' ' + tr('Get a key at console.anthropic.com.')}
+            {cfg.provider === 'openai' && ' ' + tr('Get a key at platform.openai.com.')}
+            {cfg.provider === 'custom' && ' ' + tr('Free and offline: install Ollama and use http://localhost:11434/v1 (no key needed). Also works with OpenRouter (https://openrouter.ai/api/v1) and Groq (https://api.groq.com/openai/v1).')}
           </div>
           {cfg.hasKey && (
             <div className="controls">

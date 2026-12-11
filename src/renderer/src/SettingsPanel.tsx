@@ -13,6 +13,10 @@ interface Props {
 }
 
 export default function SettingsPanel({ s, update, onClose, focus }: Props) {
+  const [busyKeys, setBusyKeys] = useState<string[]>([])
+  useEffect(() => {
+    window.bar?.shortcutsBusy?.().then(setBusyKeys).catch(() => {})
+  }, [])
   useEffect(() => {
     if (focus) document.getElementById(`set-${focus}`)?.scrollIntoView({ block: 'start' })
   }, [focus])
@@ -29,7 +33,7 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
           <label>
             {t('App language')}
             <select value={s.uiLang} onChange={(e) => update({ uiLang: e.target.value as Settings['uiLang'] })}>
-              <option value="auto">{t('Automatic (from Windows)')}</option>
+              <option value="auto">{t('Automatic (from your system)')}</option>
               <option value="en">English</option>
               <option value="ar">العربية</option>
             </select>
@@ -38,6 +42,11 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
             <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
             {t('Show reading line')} <span className="hint">{t('(the yellow line across the middle; Ctrl+Alt+L turns it on and off)')}</span>
           </label>
+          {busyKeys.length > 0 && (
+            <div className="hint">
+              {t('These shortcuts are taken by another app or by your system, so they do nothing here:')} {busyKeys.join(', ')}. {t('Use the buttons on the bar instead, or free the key in the other app and restart PrompterBar.')}
+            </div>
+          )}
         </section>
         <CalendarSettings />
         <CallSettings s={s} update={update} />
@@ -103,7 +112,7 @@ function CalendarSettings() {
       {msg.ok && <div className="ok">{msg.ok}</div>}
       <div className="hint">
         {t("The link is kept encrypted on this computer. PrompterBar downloads your calendar from it every 15 minutes and keeps a copy for when you're offline. Nothing else is sent anywhere.")}{' '}
-        <button className="link" onClick={() => setHelp((v) => !v)}>{help ? 'Hide' : 'Where do I find this link?'}</button>
+        <button className="link" onClick={() => setHelp((v) => !v)}>{help ? t('Hide') : t('Where do I find this link?')}</button>
       </div>
       {help && (
         <div className="hint help">
@@ -131,21 +140,21 @@ function CallSettings({ s, update }: { s: Settings; update: Props['update'] }) {
             <input type="checkbox" checked={s.callDetect} onChange={(e) => update({ callDetect: e.target.checked })} />
             {t("Ask me to record when a call starts (Zoom, Teams, Webex, Slack, Discord, Meet in your browser…)")}
           </label>
-          <div className="hint">PrompterBar checks every few seconds which apps are using your microphone, the same list Windows shows in its privacy settings. It only asks; it never records by itself.</div>
+          <div className="hint">{t('PrompterBar checks every few seconds which apps are using your microphone, the same list Windows shows in its privacy settings. It only asks; it never records by itself.')}</div>
           {s.callMuted.length > 0 && (
             <div className="recap-people">
               <span className="hint">{t("Not asking for:")}</span>
               {s.callMuted.map((id) => (
                 <span key={id} className="chip">
                   <span>{id}</span>
-                  <button className="chip-x" title={`Ask again for ${id}`} onClick={() => update({ callMuted: s.callMuted.filter((x) => x !== id) })}>✕</button>
+                  <button className="chip-x" title={`${t('Ask again for')} ${id}`} onClick={() => update({ callMuted: s.callMuted.filter((x) => x !== id) })}>✕</button>
                 </span>
               ))}
             </div>
           )}
         </>
       ) : (
-        <div className="hint">{platform === 'darwin' ? 'On Mac this is not available yet: macOS does not let apps see which other app is using the microphone without extra permissions. Press ● Record (Ctrl+Alt+C) when your call starts.' : 'Not available on this system.'}</div>
+        <div className="hint">{platform === 'darwin' ? t('On Mac this is not available yet: macOS does not let apps see which other app is using the microphone without extra permissions. Press ● Record (Ctrl+Alt+C) when your call starts.') : t('Not available on Linux yet. Press ● Record (Ctrl+Alt+C) when your call starts.')}</div>
       )}
     </section>
   )
@@ -166,7 +175,7 @@ function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }
       <div className="hint">
         Works on this computer, nothing is uploaded. Lines are grouped by voice into Speaker 1, 2… In a recap, pick who a speaker is under "Voices"; their voice fingerprint (a short list of numbers, not a recording) is saved on their People page so later calls name them by themselves. You can correct any name, and forget a voice on the person's page.
         {info && !info.ready ? ` The first time, press 🗣 Find speakers in a recap to download the voice model (${info.downloadMb} MB from alphacephei.com).` : ''}
-        {info?.ready ? ' The voice model is on this computer.' : ''}
+        {info?.ready ? ' ' + t('The voice model is on this computer.') : ''}
       </div>
     </section>
   )
@@ -184,7 +193,7 @@ const TOKEN_HELP = {
     <>
       1. In Linear, open <b>Settings → Account → Security &amp; access</b> (linear.app/settings/account/security).
       <br />{t("2. Under")} <b>{t("Personal API keys")}</b>{t(", press")} <b>{t("New API key")}</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).
-      <br />3. Paste it here. Issues you send are created as you.
+      <br />{t('3. Paste it here. Issues you send are created as you.')}
     </>
   )
 }
@@ -224,14 +233,14 @@ function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
       <div className="section-title">{name} <span className="hint">{t("send recaps")} {service === 'notion' ? 'as pages' : 'as issues'}</span></div>
       {has ? (
         <div className="controls">
-          <span className="grow">✓ {service === 'notion' ? 'Token' : 'API key'} saved (encrypted)</span>
+          <span className="grow">✓ {service === 'notion' ? t('Token saved (encrypted)') : t('API key saved (encrypted)')}</span>
           <button className="ghost" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test'}</button>
           <button className="ghost" onClick={remove}>{t("Remove")}</button>
         </div>
       ) : (
         <div className="controls">
-          <input className="field grow" type="password" placeholder={service === 'notion' ? 'Paste your Notion integration secret' : 'Paste your Linear personal API key'} value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveToken()} />
-          <button className="ghost" disabled={!token.trim() || busy} onClick={saveToken}>Save &amp; test</button>
+          <input className="field grow" type="password" placeholder={service === 'notion' ? t('Paste your Notion integration secret') : t('Paste your Linear personal API key')} value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveToken()} />
+          <button className="ghost" disabled={!token.trim() || busy} onClick={saveToken}>{t('Save & test')}</button>
         </div>
       )}
       {msg.error && <div className="error">{msg.error}</div>}

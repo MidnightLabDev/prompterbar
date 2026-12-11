@@ -207,6 +207,7 @@ declare global {
       onUpdateReady: (cb: (version: string) => void) => void
       installUpdate: () => void
       appVersion: () => Promise<string>
+      shortcutsBusy?: () => Promise<string[]>
       onModelProgress: (cb: (pct: number) => void) => void
       platform: string
       recaps: {

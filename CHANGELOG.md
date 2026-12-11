@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- Fixed: on Intel Macs, voice-follow and speaker names couldn't start (the Intel part of the speech bridge was missing from the Mac app).
+- Fixed: call transcription on Macs older than macOS 13.3 could fail to start; the Mac speech engine is now built to run on macOS 11 and later.
+- Intel Macs now start on the Small transcription model (the big one is very slow without an Apple chip).
+- Fixed: on Linux the bar could show a black box instead of being see-through.
+- Linux AppImage now updates itself, like the Windows installer.
+- Phone remote: picks your real Wi-Fi or cable address and skips WSL, Docker, Hyper-V, VirtualBox and VPN adapters, so the QR code works on more PCs. A busy network port no longer risks crashing the app.
+- Shortcuts another app already uses (for example Cmd+Option+Space on a Mac) are now listed in ⚙ Settings instead of silently doing nothing. On a Mac the app shows Cmd+Option in place of Ctrl+Alt.
+- More of the app translated into Arabic; call detection now says plainly that it isn't on Linux yet.
+- Release builds use the newer GitHub Actions versions.
+
 ## 0.11.1 (2026-12-12)
 - Fixed: the phone remote's QR code didn't show (the app blocked the image).
 - Website: new features, Linux download.

@@ -22,7 +22,7 @@ export default function MeetingPanel(p: Props) {
   return (
     <div className="ai meeting-panel">
       <div className="ai-head">
-        <span className="brand">{m ? 'Meeting' : 'Coming up'}</span>
+        <span className="brand">{m ? t('Meeting') : t('Coming up')}</span>
         {m && <button className="ghost" onClick={() => p.onSelect(null)}>{t("All meetings")}</button>}
         <div className="spacer" />
         <button className="icon" title={t("Calendar settings")} onClick={p.onOpenSettings}>⚙</button>

@@ -27,8 +27,8 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -50,7 +50,7 @@ jobs:
           git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp "$RUNNER_TEMP/whisper.cpp"
           cmake -S "$RUNNER_TEMP/whisper.cpp" -B "$RUNNER_TEMP/wb" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
-            -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_BLAS=OFF \
             -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
             -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF
           cmake --build "$RUNNER_TEMP/wb" --config Release --target whisper-cli -j 4
@@ -58,6 +58,16 @@ jobs:
           cp "$RUNNER_TEMP/wb/bin/whisper-cli" vendor/whisper-mac/
           lipo -info vendor/whisper-mac/whisper-cli
           vendor/whisper-mac/whisper-cli --help > /dev/null 2>&1 || true
+      # GitHub's Mac runners are Apple chips, so npm only installs the Apple-chip part of koffi
+      # (the bridge to the speech engine). Add the Intel part too, or voice-follow fails on Intel Macs.
+      - name: Add the Intel Mac part of koffi
+        if: runner.os == 'macOS'
+        run: |
+          V=$(node -p "require('koffi/package.json').version")
+          (cd "$RUNNER_TEMP" && npm pack "@koromix/koffi-darwin-x64@$V" && tar xzf "koromix-koffi-darwin-x64-$V.tgz")
+          mkdir -p vendor/koffi-mac/darwin_x64
+          cp "$RUNNER_TEMP/package/darwin_x64/koffi.node" vendor/koffi-mac/darwin_x64/
+          file vendor/koffi-mac/darwin_x64/koffi.node
       - name: Package and publish (Mac)
         if: runner.os == 'macOS'
         run: npx electron-builder --mac --publish always

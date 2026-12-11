@@ -82,7 +82,7 @@ export default function RecapPeople({ recapId, version, onOpenPerson }: { recapI
         )}
       </span>
       {state.suggestions.map((s) => (
-        <span key={s.id} className="chip suggest" title={s.count >= 1000 ? 'On the calendar invite for this call. Click ✓ if they were on it.' : `Mentioned ${s.count}× as “${s.as}”. Click ✓ if they were on this call.`}>
+        <span key={s.id} className="chip suggest" title={s.count >= 1000 ? t('On the calendar invite for this call. Click ✓ if they were on it.') : `Mentioned ${s.count}× as “${s.as}”. Click ✓ if they were on this call.`}>
           <span dir="auto">{s.name}?</span>
           <button className="chip-ok" title={t("Yes, add to this call")} onClick={() => add(s.id)}>✓</button>
           <button className="chip-x" title={t("No, they weren't on this call")} onClick={() => window.bar.people.dismiss(recapId, s.id).then(load)}>✕</button>

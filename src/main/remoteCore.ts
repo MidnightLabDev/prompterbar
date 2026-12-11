@@ -15,11 +15,20 @@ export const setState = (s: Record<string, unknown>): void => {
   state = s
 }
 
-/** The computer's address on the local network (Wi-Fi or cable), preferring home-network ranges. */
-export function lanAddress(): string {
-  const all: string[] = []
-  for (const list of Object.values(networkInterfaces())) for (const n of list ?? []) if (n.family === 'IPv4' && !n.internal) all.push(n.address)
-  return all.find((a) => /^192\.168\./.test(a)) ?? all.find((a) => /^10\./.test(a)) ?? all.find((a) => /^172\.(1[6-9]|2\d|3[01])\./.test(a)) ?? all[0] ?? '127.0.0.1'
+// Adapters that are not your Wi-Fi or cable: WSL, Docker, Hyper-V, VirtualBox, VMware, VPNs and the like.
+// A phone on your Wi-Fi can't reach them, so they are only used when nothing else is there.
+const VIRTUAL = /vEthernet|WSL|Hyper-V|Default Switch|docker|^br-|veth|virbr|vmnet|VMware|VirtualBox|vboxnet|Npcap|Loopback|^tun|^tap|^utun|^wg|WireGuard|tailscale|ZeroTier|^zt|Hamachi|OpenVPN|Bluetooth|^awdl|^llw|^anpi|^bridge/i
+
+type Ifaces = Record<string, { family: string | number; internal: boolean; address: string }[] | undefined>
+
+/** The computer's address on the local network (Wi-Fi or cable), preferring home-network ranges and skipping virtual adapters. */
+export function lanAddress(ifaces: Ifaces = networkInterfaces() as Ifaces): string {
+  const all: { name: string; address: string }[] = []
+  for (const [name, list] of Object.entries(ifaces))
+    for (const n of list ?? []) if ((n.family === 'IPv4' || n.family === 4) && !n.internal && !/^169\.254\./.test(n.address)) all.push({ name, address: n.address })
+  const rank = (a: string) => (/^192\.168\./.test(a) ? 0 : /^10\./.test(a) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(a) ? 2 : 3)
+  const score = (x: { name: string; address: string }) => (VIRTUAL.test(x.name) ? 10 : 0) + rank(x.address)
+  return all.sort((a, b) => score(a) - score(b))[0]?.address ?? '127.0.0.1'
 }
 
 function json(res: ServerResponse, code: number, body: unknown): void {

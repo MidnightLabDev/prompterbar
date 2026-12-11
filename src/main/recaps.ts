@@ -129,15 +129,18 @@ async function pickVariant(): Promise<Variant | null> {
   return null
 }
 
+// Apple chips run the big model fast (Metal); Intel Macs have no such speed-up, so they start on Small.
+const fastVariant = (v: Variant | null): boolean => v === 'cuda' || (v === 'mac' && process.arch === 'arm64')
+
 async function info() {
   const variant = await pickVariant()
-  const defaultModel = variant === 'cuda' || variant === 'mac' ? 'large-v3-turbo' : 'small'
+  const defaultModel = fastVariant(variant) ? 'large-v3-turbo' : 'small'
   return {
     supported: !!variant,
     platform: process.platform,
-    gpu: variant === 'cuda' || variant === 'mac',
+    gpu: fastVariant(variant),
     engine: variant
-      ? { variant, downloaded: engineDownloaded(whisperDir(), variant), size: variant === 'mac' ? '' : mb(ENGINES[variant].mb * 1e6), label: variant === 'mac' ? 'Apple chip' : ENGINES[variant].label }
+      ? { variant, downloaded: engineDownloaded(whisperDir(), variant), size: variant === 'mac' ? '' : mb(ENGINES[variant].mb * 1e6), label: variant === 'mac' ? (process.arch === 'arm64' ? 'Apple chip' : 'Intel Mac') : ENGINES[variant].label }
       : null,
     defaultModel,
     models: MODELS.map((m) => ({ id: m.id, label: m.label, note: m.note, size: mb(m.bytes), downloaded: modelDownloaded(whisperDir(), m.id) })),
@@ -159,7 +162,7 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
   job = { id, ctl }
   const fetchFn = net.fetch.bind(net) as any
   const progress = (stage: string, pct: number, label: string) => send({ id, stage, pct, label })
-  const model = modelById(opts.model || (variant === 'cuda' || variant === 'mac' ? 'large-v3-turbo' : 'small'))
+  const model = modelById(opts.model || (fastVariant(variant) ? 'large-v3-turbo' : 'small'))
   r.status = 'transcribing'
   delete r.error
   write(r)

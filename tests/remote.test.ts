@@ -20,6 +20,17 @@ export default async function (): Promise<number> {
   await fetch(base + '/message?k=secret', { method: 'POST', body: '  وقت السؤال  ' })
   check('notes reach the screen, trimmed', sent.includes('remote-message:وقت السؤال'))
   check('LAN address looks like IPv4', /^\d+\.\d+\.\d+\.\d+$/.test(lanAddress()))
+  const v4 = (address: string) => [{ family: 'IPv4', internal: false, address }]
+  // A Windows PC with WSL, Docker and a VPN next to its Wi-Fi.
+  check(
+    'Wi-Fi wins over WSL, Docker and Hyper-V adapters',
+    lanAddress({ 'vEthernet (WSL)': v4('172.28.48.1'), 'vEthernet (Default Switch)': v4('192.168.208.1'), 'Wi-Fi': v4('10.0.0.23'), Loopback: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }] }) === '10.0.0.23'
+  )
+  check('VirtualBox host-only does not beat the real network', lanAddress({ 'VirtualBox Host-Only Network': v4('192.168.56.1'), Ethernet: v4('192.168.1.40') }) === '192.168.1.40')
+  check('Linux docker0 and a self-assigned address are skipped', lanAddress({ docker0: v4('172.17.0.1'), eth0: v4('169.254.10.2'), wlan0: v4('192.168.0.12') }) === '192.168.0.12')
+  check('Mac utun VPN is skipped', lanAddress({ utun3: v4('10.8.0.2'), en0: v4('172.20.10.3') }) === '172.20.10.3')
+  check('only a virtual adapter: still gives an address', lanAddress({ 'vEthernet (WSL)': v4('172.28.48.1') }) === '172.28.48.1')
+  check('nothing at all: falls back to this computer', lanAddress({}) === '127.0.0.1')
   srv.close()
   return failed()
 }

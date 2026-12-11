@@ -16,6 +16,9 @@ import { registerRemoteIpc } from './remote'
 const PROMPT_SIZE = { width: 640, height: 150 }
 const EDIT_SIZE = { width: 700, height: 600 }
 
+// Linux: see-through windows need this switch, or the bar shows a black box around it.
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals')
+
 let win: BrowserWindow | null = null
 let currentMode: 'edit' | 'prompt' = 'edit'
 
@@ -105,6 +108,20 @@ function send(action: string): void {
   win?.webContents.send('shortcut', action)
 }
 
+// Shortcuts another app already holds (for example Cmd+Option+Space opens Finder search on a Mac).
+// Shown in ⚙ so a key that does nothing is never a mystery.
+const busyShortcuts: string[] = []
+function claim(key: string, fn: () => void): void {
+  let ok = false
+  try {
+    ok = globalShortcut.register(key, fn)
+  } catch {
+    ok = false
+  }
+  if (!ok && !busyShortcuts.includes(key)) busyShortcuts.push(key)
+}
+ipcMain.handle('shortcuts-busy', () => busyShortcuts.map((k) => k.replace('CommandOrControl', process.platform === 'darwin' ? 'Cmd' : 'Ctrl').replace('Alt', process.platform === 'darwin' ? 'Option' : 'Alt')))
+
 function registerShortcuts(): void {
   const keys: Record<string, string> = {
     'CommandOrControl+Alt+Space': 'toggle-play',
@@ -117,12 +134,12 @@ function registerShortcuts(): void {
     'CommandOrControl+Alt+Left': 'prev-mark',
     'CommandOrControl+Alt+L': 'toggle-line'
   }
-  for (const [key, action] of Object.entries(keys)) globalShortcut.register(key, () => send(action))
+  for (const [key, action] of Object.entries(keys)) claim(key, () => send(action))
   // Starting a recording asks for the call audio, which needs a "user gesture", so run it as one.
-  globalShortcut.register('CommandOrControl+Alt+C', () => {
+  claim('CommandOrControl+Alt+C', () => {
     win?.webContents.executeJavaScript("window.__barShortcut && window.__barShortcut('toggle-record')", true).catch(() => {})
   })
-  globalShortcut.register('CommandOrControl+Alt+H', () => {
+  claim('CommandOrControl+Alt+H', () => {
     if (!win) return
     win.isVisible() ? win.hide() : win.show()
   })
@@ -204,9 +221,16 @@ app.whenReady().then(() => {
 })
 
 // Updates come from GitHub Releases. New versions download quietly and install when you quit.
-// (Mac updates need a signed app, so Mac users download new versions from the website for now.)
+// Windows installer and Linux AppImage only. Mac updates need a signed app, the portable .exe can't
+// replace itself, and the .deb is updated by downloading the new one, so those get new versions from the website.
+function canAutoUpdate(): boolean {
+  if (!app.isPackaged) return false
+  if (process.platform === 'win32') return !process.env.PORTABLE_EXECUTABLE_DIR
+  if (process.platform === 'linux') return !!process.env.APPIMAGE
+  return false
+}
 function checkForUpdates(): void {
-  if (!app.isPackaged || process.platform !== 'win32' || process.env.PORTABLE_EXECUTABLE_DIR) return
+  if (!canAutoUpdate()) return
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('update-downloaded', (info) => win?.webContents.send('update-ready', info.version))
   autoUpdater.on('error', () => {

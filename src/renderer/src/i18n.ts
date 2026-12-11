@@ -17,9 +17,13 @@ export function setUiLang(choice: UiLang): void {
   }
 }
 
+// On a Mac the shortcuts use ⌘ Cmd and ⌥ Option where Windows and Linux use Ctrl and Alt.
+const isMac = typeof window !== 'undefined' && (window as any).bar?.platform === 'darwin'
+const macKeys = (s: string): string => (isMac ? s.replace(/Ctrl\+Alt\+/g, 'Cmd+Option+') : s)
+
 export function t(en: string): string {
-  if (lang === 'en') return en
+  if (lang === 'en') return macKeys(en)
   const key = en.trim()
   const tr = AR[key]
-  return tr ? en.replace(key, tr) : en
+  return macKeys(tr ? en.replace(key, tr) : en)
 }

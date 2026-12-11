@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('bar', {
   },
   installUpdate: () => ipcRenderer.send('install-update'),
   appVersion: (): Promise<string> => ipcRenderer.invoke('app-version'),
+  shortcutsBusy: (): Promise<string[]> => ipcRenderer.invoke('shortcuts-busy'),
   onModelProgress: (cb: (pct: number) => void) => {
     ipcRenderer.on('model-progress', (_e, pct: number) => cb(pct))
   },

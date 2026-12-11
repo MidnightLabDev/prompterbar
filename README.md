@@ -24,8 +24,19 @@ PrompterBar downloads the speech engines and models it needs by itself the first
 
 **Mac (macOS 10.15 or later)**
 
-- **First open:** the app isn't notarised yet. Right-click PrompterBar in Applications, choose **Open**, then **Open** again. If macOS still blocks it, go to System Settings → Privacy & Security and press **Open Anyway**.
+- **First open:** the app isn't notarised yet. Right-click PrompterBar in Applications, choose **Open**, then **Open** again. If macOS still blocks it, go to System Settings → Privacy & Security and press **Open Anyway**. If it says the app "is damaged", open Terminal and run `xattr -cr /Applications/PrompterBar.app`, then open it again.
 - **Microphone:** allow it when asked, or turn it on later in System Settings → Privacy & Security → Microphone.
+- **Shortcuts:** on a Mac, Ctrl+Alt means ⌘ Cmd + ⌥ Option (so play/pause is Cmd+Option+Space). If macOS or another app already uses one of these keys, ⚙ Settings lists it.
+- **Call transcription** needs macOS 11 or later.
+- **Phone remote:** the first time you turn it on, macOS may ask whether PrompterBar may accept incoming network connections. Choose **Allow**.
+
+**Linux (64-bit, X11 or Wayland)**
+
+- **AppImage:** make it executable (`chmod +x PrompterBar-Linux.AppImage`) and run it. Some newer distributions need `libfuse2` for AppImages. The AppImage updates itself; the .deb does not, so download the new .deb from Releases.
+- **See-through bar:** your desktop needs a compositor (GNOME, KDE and most desktops have one). Without it the bar has a dark box around it.
+- **Wayland:** some Wayland desktops don't let apps stay on top or use global shortcuts. If the bar hides behind other windows or the shortcuts do nothing, choose "GNOME on Xorg" (or your desktop's X11 session) at the login screen.
+- **Saved keys:** keys and calendar links are encrypted with your desktop's keyring (GNOME Keyring or KWallet). Without a keyring they are only scrambled, not encrypted.
+- Hiding from screen share and recording the call's sound are not available on Linux; your microphone is recorded.
 
 **Free disk space**
 
@@ -54,7 +65,7 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 - Arabic and other right-to-left scripts work out of the box
 - Mirror and upside-down modes for glass teleprompter rigs
 - **Studio mode**: fill a whole second screen or teleprompter glass, with its own big text size (A− / A+ while reading)
-- **Phone remote**: scan a QR code and control the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen. Off until you turn it on; the link carries a secret key
+- **Phone remote**: scan a QR code and control the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen. Off until you turn it on; the link carries a secret key. It picks your Wi-Fi or cable address and skips WSL, Docker, VirtualBox and VPN adapters. The first time, Windows may ask to allow PrompterBar through the firewall: tick **Private networks** and press **Allow**
 - **Clickers and foot pedals**: Page Down moves on, Page Up goes back, while you're reading
 - App in English or Arabic (⚙ → App language)
 - Windows, Mac and Linux
@@ -83,6 +94,8 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 | Ctrl+Alt+L | Show / hide the reading line |
 | Ctrl+Alt+C | Start / stop recording a call |
 | Ctrl+Alt+H | Hide / show the bar |
+
+On a Mac, use ⌘ Cmd + ⌥ Option in place of Ctrl+Alt (the app shows the Mac keys). If another app already uses one of these keys, ⚙ Settings lists it so you know why it does nothing.
 
 ## Run it from source (Windows, Git Bash)
 
@@ -132,7 +145,7 @@ Recordings are kept in your PrompterBar folder (📁 opens it). On Windows: `%AP
 
 **Please tell everyone on the call that you are recording.** Many countries and states require their consent.
 
-Mac: the speech engine is built into the Mac app by the release workflow. If a Mac build doesn't include it, the app says "Transcription on Mac coming soon" and still records.
+Mac: the speech engine is built into the Mac app by the release workflow and needs macOS 11 or later. Apple-chip Macs start on the Large v3 Turbo model; Intel Macs start on Small, which is much quicker on them. If a Mac build doesn't include the engine, the app says "Transcription on Mac coming soon" and still records.
 
 ## People
 
