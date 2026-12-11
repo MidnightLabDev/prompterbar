@@ -63,7 +63,7 @@ jobs:
       - name: Add the Intel Mac part of koffi
         if: runner.os == 'macOS'
         run: |
-          V=$(node -p "require('koffi/package.json').version")
+          V=$(node -e "console.log(JSON.parse(require('fs').readFileSync('node_modules/koffi/package.json','utf8')).version)")
           (cd "$RUNNER_TEMP" && npm pack "@koromix/koffi-darwin-x64@$V" && tar xzf "koromix-koffi-darwin-x64-$V.tgz")
           mkdir -p vendor/koffi-mac/darwin_x64
           cp "$RUNNER_TEMP/package/darwin_x64/koffi.node" vendor/koffi-mac/darwin_x64/
