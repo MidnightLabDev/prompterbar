@@ -27,7 +27,7 @@ export interface Settings {
   flip: boolean // upside down, for rigs that hang the screen
   studioDisplay: number // 0 = the normal bar; otherwise the screen to fill while prompting
   studioFontSize: number // px, text size when filling a screen
-  clicker: boolean // Page Up / Page Down from clickers and foot pedals while prompting
+  useClicker: boolean // Page Up / Page Down from clickers and foot pedals while prompting; off by default so slides keep those keys
   uiLang: 'auto' | 'en' | 'ar' // app menus language
 }
 
@@ -60,7 +60,7 @@ export const defaults: Settings = {
   flip: false,
   studioDisplay: 0,
   studioFontSize: 64,
-  clicker: true,
+  useClicker: false,
   uiLang: 'auto'
 }
 

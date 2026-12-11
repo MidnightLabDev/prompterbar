@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.11.2 (2026-12-12)
+- Clicker keys (Page Up / Page Down) are now off by default, so they don't take over your slides. Turn them on in ⚙ Settings.
 - Fixed: on Intel Macs, voice-follow and speaker names couldn't start (the Intel part of the speech bridge was missing from the Mac app).
 - Fixed: call transcription on Macs older than macOS 13.3 could fail to start; the Mac speech engine is now built to run on macOS 11 and later.
 - Intel Macs now start on the Small transcription model (the big one is very slow without an Apple chip).

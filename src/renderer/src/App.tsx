@@ -217,9 +217,9 @@ export default function App() {
 
   // Clickers and foot pedals (Page Up / Page Down), only while prompting.
   useEffect(() => {
-    window.bar?.clickerKeys?.(mode === 'prompt' && s.clicker)
+    window.bar?.clickerKeys?.(mode === 'prompt' && s.useClicker)
     return () => window.bar?.clickerKeys?.(false)
-  }, [mode, s.clicker])
+  }, [mode, s.useClicker])
 
   // ---------- Phone remote ----------
   const [remote, setRemote] = useState<{ url: string; qr: string } | null>(null)
@@ -767,7 +767,7 @@ export default function App() {
             </select>
           </label>
           <label className="check" title={t("Presentation clickers and foot pedals: Page Down moves on, Page Up goes back")}>
-            <input type="checkbox" checked={s.clicker} onChange={(e) => update({ clicker: e.target.checked })} />
+            <input type="checkbox" checked={s.useClicker} onChange={(e) => update({ useClicker: e.target.checked })} />
             {t("Clicker keys")}
           </label>
           <div className="spacer" />

@@ -66,7 +66,7 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 - Mirror and upside-down modes for glass teleprompter rigs
 - **Studio mode**: fill a whole second screen or teleprompter glass, with its own big text size (A− / A+ while reading)
 - **Phone remote**: scan a QR code and control the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen. Off until you turn it on; the link carries a secret key. It picks your Wi-Fi or cable address and skips WSL, Docker, VirtualBox and VPN adapters. The first time, Windows may ask to allow PrompterBar through the firewall: tick **Private networks** and press **Allow**
-- **Clickers and foot pedals**: Page Down moves on, Page Up goes back, while you're reading
+- **Clickers and foot pedals**: turn on in ⚙ Settings. Page Down moves on, Page Up goes back, while you're reading. Off by default, because while it's on those keys stop working in your slides and browser
 - App in English or Arabic (⚙ → App language)
 - Windows, Mac and Linux
 - Global shortcuts, so you never have to click it during a call
