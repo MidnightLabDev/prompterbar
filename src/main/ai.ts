@@ -69,12 +69,20 @@ async function errorText(res: Response): Promise<string> {
 async function listModels(s: Stored): Promise<string[]> {
   const key = decrypt(s.keys[s.provider])
   if (s.provider === 'anthropic') {
-    const res = await fetch('https://api.anthropic.com/v1/models?limit=100', {
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
-    })
-    if (!res.ok) throw new Error(await errorText(res))
-    const j: any = await res.json()
-    return (j.data ?? []).filter((m: any) => m.lifecycle !== 'retired' && m.lifecycle !== 'deprecated').map((m: any) => m.id)
+    // The list is paged; follow it to the end so every model shows.
+    const ids: string[] = []
+    let after = ''
+    for (let page = 0; page < 20; page++) {
+      const res = await fetch('https://api.anthropic.com/v1/models?limit=1000' + (after ? '&after_id=' + encodeURIComponent(after) : ''), {
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+      })
+      if (!res.ok) throw new Error(await errorText(res))
+      const j: any = await res.json()
+      for (const m of j.data ?? []) if (m?.id && !ids.includes(m.id)) ids.push(m.id)
+      if (!j.has_more || !j.last_id) break
+      after = j.last_id
+    }
+    return ids
   }
   const base = openaiBase(s)
   if (!base) throw new Error('Add the service address first.')

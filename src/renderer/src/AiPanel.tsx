@@ -38,6 +38,7 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
   // Settings form
   const [key, setKey] = useState('')
   const [models, setModels] = useState<string[]>([])
+  const [customModel, setCustomModel] = useState(false)
   const [note, setNote] = useState('')
 
   useEffect(() => {
@@ -80,8 +81,10 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
     const r = await window.bar.ai.models()
     if (r.error) return setNote(r.error)
     setModels(r.models ?? [])
+    setCustomModel(false)
     setNote(r.models?.length ? `${r.models.length} models found.` : 'No models found.')
-    if (cfg && !cfg.model && r.models?.length) save({ model: r.models[0] })
+    // Keep the saved model if the service still offers it; otherwise pick the first one.
+    if (cfg && r.models?.length && !r.models.includes(cfg.model)) save({ model: r.models[0] })
   }
   const saveKey = async () => {
     const c = await save({ key })
@@ -176,12 +179,24 @@ export default function AiPanel({ script, onClose, onNew, onReplace }: Props) {
           <div className="controls">
             <label className="grow">
               Model
-              <input className="field grow" list="ai-models" value={cfg.model} placeholder="Pick or type a model" onChange={(e) => setCfg({ ...cfg, model: e.target.value })} onBlur={(e) => save({ model: e.target.value })} />
-              <datalist id="ai-models">
-                {models.map((m) => (
-                  <option key={m} value={m} />
-                ))}
-              </datalist>
+              {models.length > 0 && !customModel ? (
+                <select
+                  className="field grow"
+                  value={models.includes(cfg.model) ? cfg.model : ''}
+                  onChange={(e) => {
+                    if (e.target.value === '__other') return setCustomModel(true)
+                    save({ model: e.target.value })
+                  }}
+                >
+                  {!models.includes(cfg.model) && <option value="">{cfg.model || 'Pick a model'}</option>}
+                  {models.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                  <option value="__other">Type another model name…</option>
+                </select>
+              ) : (
+                <input className="field grow" value={cfg.model} placeholder="Type a model, or press Load models" onChange={(e) => setCfg({ ...cfg, model: e.target.value })} onBlur={(e) => save({ model: e.target.value })} />
+              )}
             </label>
             <button className="ghost" onClick={loadModels} disabled={!cfg.hasKey}>Load models</button>
           </div>
