@@ -236,6 +236,10 @@ Windows: Settings → Apps → Installed apps → PrompterBar → Uninstall. Mac
 
 Speech recognition by [Vosk](https://alphacephei.com/vosk/) (Apache 2.0). Arabic voice pack: Vosk MGB-2 model (Apache 2.0). Speaker names: Vosk speaker model (Apache 2.0), downloaded on first use. Native bindings via [koffi](https://koffi.dev) (MIT). Word import via [mammoth](https://github.com/mwilliamson/mammoth.js) (BSD-2). QR codes via [node-qrcode](https://github.com/soldair/node-qrcode) (MIT). Call transcription by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) with OpenAI Whisper models (MIT) and the Silero voice activity model (MIT), downloaded on first use.
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
 MIT. Free to use, change and share.

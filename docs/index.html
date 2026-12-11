@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PrompterBar: a free teleprompter under your webcam</title>
-  <meta name="description" content="PrompterBar is a free, open-source teleprompter that sits right under your webcam, follows your voice in English and Arabic, and stays hidden when you share your screen." />
+  <meta name="description" content="PrompterBar is a free, open-source teleprompter that sits right under your webcam, follows your voice in 23 languages, and stays hidden when you share your screen." />
   <meta property="og:title" content="PrompterBar" />
-  <meta property="og:description" content="A free teleprompter under your webcam. Follows your voice in English and Arabic. Hidden from screen share." />
+  <meta property="og:description" content="A free teleprompter under your webcam. Follows your voice in 23 languages. Hidden from screen share." />
   <meta property="og:image" content="https://midnightlabdev.github.io/prompterbar/prompt.png" />
   <link rel="icon" href="icon.png" />
   <style>
@@ -52,10 +52,11 @@
 
     <section class="hero">
       <h1>Read your script.<br /><em>Keep eye contact.</em></h1>
-      <p class="lede">A free teleprompter that sits right under your webcam, follows your voice in English and Arabic, and stays invisible when you share your screen.</p>
+      <p class="lede">A free teleprompter that sits right under your webcam, follows your voice in 23 languages, and stays invisible when you share your screen.</p>
       <div class="btns">
         <a class="btn main" href="https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Setup.exe">Download for Windows</a>
         <a class="btn" href="https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Mac.dmg">Download for Mac</a>
+        <a class="btn" href="https://github.com/MidnightLabDev/prompterbar/releases/latest/download/PrompterBar-Linux.AppImage">Download for Linux</a>
       </div>
       <p class="small">Free and open source (MIT). No account. Nothing leaves your computer.</p>
       <div class="shot"><img src="screenshots/call.jpg" alt="PrompterBar sitting under the webcam during a video call" /></div>
@@ -64,10 +65,13 @@
     <section class="grid">
       <div class="card"><h3>Right under the camera</h3><p>The bar floats at the top of your screen, above Zoom, Teams and Meet, so your eyes stay on the lens.</p></div>
       <div class="card"><h3>Hidden from screen share</h3><p>People on the call see your slides, not your script. It also stays out of screen recordings.</p></div>
-      <div class="card"><h3>Follows your voice</h3><p>Voice mode tracks the exact words you say, in English and Arabic, even when one script mixes both. It runs offline.</p></div>
+      <div class="card"><h3>Follows your voice</h3><p>Voice mode tracks the exact words you say in 23 languages, including Arabic, French, Spanish, Turkish, Hindi, Chinese and Japanese, even when one script mixes two. It runs offline.</p></div>
       <div class="card"><h3>Talk mode</h3><p>Scrolls while you speak and pauses when you stop. Works in any language.</p></div>
       <div class="card"><h3>Your scripts, ready</h3><p>Keep a library of scripts, open Word or text files, and jump between sections with one shortcut.</p></div>
-      <div class="card"><h3>Never touch the mouse</h3><p>Global shortcuts for play, speed, jump and hide, plus a countdown, themes and mirror mode.</p></div>
+      <div class="card"><h3>Never touch the mouse</h3><p>Global shortcuts for play, speed, jump and hide, plus a countdown, themes and mirror mode. Clickers and foot pedals work too.</p></div>
+      <div class="card"><h3>Phone remote</h3><p>Scan a QR code and run the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen.</p></div>
+      <div class="card"><h3>Studio mode</h3><p>Fill a whole second screen or teleprompter glass with big text, mirrored or upside down for your rig.</p></div>
+      <div class="card"><h3>In Arabic too</h3><p>Switch the whole app to Arabic, right to left. Runs on Windows, Mac and Linux.</p></div>
       <div class="card"><h3>Call recaps, on your computer</h3><p>Record the call (your mic and the call audio on Windows), get a transcript made on your own computer, English or Arabic, then a summary with decisions and action items. Export to Notion, text or PDF.</p></div>
       <div class="card"><h3>People pages</h3><p>A page for everyone you talk to: every call together, who owes what with due dates, a nudge when you're due a catch-up, and a "where we left off" brief before the next call. Kept on your computer.</p></div>
       <div class="card"><h3>Your next meeting</h3><p>Paste your private Google or Outlook calendar link to see your next meeting, who's on it, the join link and talking points. No sign-in needed.</p></div>
@@ -86,13 +90,14 @@
       <ol>
         <li><b>Windows:</b> run <code>PrompterBar-Setup.exe</code>. If Windows SmartScreen appears, click <i>More info</i> → <i>Run anyway</i>.</li>
         <li><b>Mac:</b> open the .dmg and drag PrompterBar to Applications. The first time, right-click it and choose <i>Open</i>.</li>
+        <li><b>Linux:</b> download the AppImage, make it executable and run it, or install the .deb. Hiding from screen share isn't available on Linux.</li>
         <li>Paste a script, press <b>Start</b>, and look at the camera.</li>
       </ol>
     </section>
 
     <section style="margin-bottom:60px" id="privacy">
       <h2>Privacy</h2>
-      <p style="color:var(--soft)">This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are downloading a voice pack from alphacephei.com the first time you turn on Voice mode, checking GitHub Releases for updates, downloading the Whisper speech engine from GitHub and its models from Hugging Face the first time you transcribe a call, and, only if you press a button (AI scripts or Summarize), sending that text or transcript to the AI service you chose with your own key. If you add a calendar link, PrompterBar downloads your calendar from your own link every 15 minutes; the link is encrypted and a copy is kept for when you're offline. The first time you press Find speakers, it downloads a voice model and a small English speech model from alphacephei.com. Notion and Linear are contacted only when you press Test, choose where to send, or Send, with your own token or key. Join links open in your own browser. Call detection only reads which apps are using your microphone and sends nothing. Call recordings, transcripts and voice fingerprints stay on your computer. Your keys, tokens and calendar links are encrypted and stay on your computer. If you record a call, tell everyone on it first; many places require their consent.</p>
+      <p style="color:var(--soft)">This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are downloading a voice pack from alphacephei.com the first time you turn on Voice mode, checking GitHub Releases for updates, a small page on your own network for your phone only while Phone remote is on, downloading the Whisper speech engine from GitHub and its models from Hugging Face the first time you transcribe a call, and, only if you press a button (AI scripts or Summarize), sending that text or transcript to the AI service you chose with your own key. If you add a calendar link, PrompterBar downloads your calendar from your own link every 15 minutes; the link is encrypted and a copy is kept for when you're offline. The first time you press Find speakers, it downloads a voice model and a small English speech model from alphacephei.com. Notion and Linear are contacted only when you press Test, choose where to send, or Send, with your own token or key. Join links open in your own browser. Call detection only reads which apps are using your microphone and sends nothing. Call recordings, transcripts and voice fingerprints stay on your computer. Your keys, tokens and calendar links are encrypted and stay on your computer. If you record a call, tell everyone on it first; many places require their consent.</p>
       <h2>Uninstall</h2>
       <p style="color:var(--soft)">Windows: Settings → Apps → Installed apps → PrompterBar → Uninstall. Mac: drag PrompterBar from Applications to the Bin.</p>
     </section>
