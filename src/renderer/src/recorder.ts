@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { micConstraints } from './mic'
 
@@ -54,15 +55,15 @@ export function clock(seconds: number): string {
 // The sound of the call (everything your computer plays). Windows only for now.
 async function callAudio(): Promise<{ stream: MediaStream | null; note: string }> {
   if (window.bar?.platform !== 'win32') {
-    return { stream: null, note: window.bar?.platform === 'darwin' ? 'On Mac only your microphone is recorded for now.' : 'Only your microphone is recorded on this system.' }
+    return { stream: null, note: window.bar?.platform === 'darwin' ? t('On Mac only your microphone is recorded for now.') : t('Only your microphone is recorded on this system.') }
   }
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
-    s.getVideoTracks().forEach((t) => t.stop()) // we only want the sound
-    if (!s.getAudioTracks().length) return { stream: null, note: 'Could not get the call audio; recording your microphone only.' }
+    s.getVideoTracks().forEach((x) => x.stop()) // we only want the sound
+    if (!s.getAudioTracks().length) return { stream: null, note: t('Could not get the call audio; recording your microphone only.') }
     return { stream: s, note: '' }
   } catch (e: any) {
-    return { stream: null, note: `Could not get the call audio (${e?.message ?? e}); recording your microphone only.` }
+    return { stream: null, note: t('Could not get the call audio ({error}); recording your microphone only.', { error: e?.message ?? e }) }
   }
 }
 

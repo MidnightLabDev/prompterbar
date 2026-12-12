@@ -25,13 +25,14 @@ async function findSpeakers(id: string, send: (m: any) => void): Promise<Recap> 
   if (running) throw new Error('Already finding speakers in another recording.')
   const r = read(id) as Recap | null
   if (!r?.segments?.length) throw new Error('Transcribe the recording first.')
-  const progress = (pct: number, label: string) => send({ id, stage: 'speakers', pct, label })
-  const spk = await ensurePack(SPK_PACK, 'final.ext.raw', (p) => progress(p, `Downloading the voice model (${SPK_PACK.sizeMb} MB)… ${p}%`))
-  const base = await ensurePack(BASE, 'am', (p) => progress(p, `Downloading the speech model it needs (${BASE.sizeMb} MB)… ${p}%`))
+  const fill = (key: string, vars: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
+  const progress = (pct: number, key: string, vars: Record<string, string | number> = {}) => send({ id, stage: 'speakers', pct, label: fill(key, vars), key, vars })
+  const spk = await ensurePack(SPK_PACK, 'final.ext.raw', (p) => progress(p, 'Downloading the voice model ({mb} MB)… {pct}%', { mb: SPK_PACK.sizeMb, pct: p }))
+  const base = await ensurePack(BASE, 'am', (p) => progress(p, 'Downloading the speech model it needs ({mb} MB)… {pct}%', { mb: BASE.sizeMb, pct: p }))
   const stereo = r.channels === 2
   const scope: Speakers['scope'] = stereo ? 'them' : 'all'
   const picked = r.segments.map((s, i) => ({ s, i })).filter(({ s }) => (stereo ? s.speaker === 'them' : true))
-  progress(0, 'Listening for different voices… 0%')
+  progress(0, 'Listening for different voices… {pct}%', { pct: 0 })
   const vectors: ({ v: number[]; w: number } | null)[] = await new Promise((resolve, reject) => {
     const w = new Worker(join(__dirname, 'spkWorker.js'), {
       workerData: {
@@ -44,7 +45,7 @@ async function findSpeakers(id: string, send: (m: any) => void): Promise<Recap> 
     })
     running = w
     w.on('message', (m) => {
-      if (m.type === 'progress') progress(Math.round((m.done / m.total) * 100), `Listening for different voices… ${Math.round((m.done / m.total) * 100)}%`)
+      if (m.type === 'progress') progress(Math.round((m.done / m.total) * 100), 'Listening for different voices… {pct}%', { pct: Math.round((m.done / m.total) * 100) })
       else if (m.type === 'done') resolve(m.vectors)
       else if (m.type === 'error') reject(new Error(m.message))
     })

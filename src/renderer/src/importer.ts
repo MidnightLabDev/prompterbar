@@ -3,6 +3,7 @@
 // time, so a 2-hour file never has to fit in memory. No extra programs are needed.
 import { Demuxer, Kind, mp3Sync, mp4Demuxer, oggDemuxer, Reader, Resampler, sniff, toInt16, wavFormat, wavToMono, webmDemuxer } from './importCore'
 import type { Recap } from './env'
+import { t } from './i18n'
 
 export const IMPORT_TYPES = '.mp3,.m4a,.wav,.ogg,.oga,.opus,.webm,.mp4,.mov,.aac,.flac,.mkv,audio/*,video/*'
 // Files we can only decode in one go must stay below this size (decoding needs several times the file's size in memory).
@@ -148,53 +149,53 @@ const TITLE_EXT = /\.(mp3|m4a|wav|ogg|oga|opus|webm|mp4|mov|aac|flac|mkv)$/i
 export async function importFile(file: File, progress: Progress, signal: AbortSignal): Promise<Recap> {
   const read: Reader = async (offset, length) => new Uint8Array(await file.slice(offset, Math.min(file.size, offset + length)).arrayBuffer())
   const kind: Kind = sniff(await read(0, 64))
-  const title = file.name.replace(TITLE_EXT, '') || 'Imported recording'
+  const title = file.name.replace(TITLE_EXT, '') || t('Imported recording')
   const id = await window.bar.recaps.importStart(title, file.lastModified || Date.now(), file.name)
   let sink = new Sink(id)
-  const step = (label: string): Progress => (pct) => progress(Math.min(99, pct), `${label} ${Math.floor(Math.min(99, pct))}%`)
+  const step = (label: string): Progress => (pct) => progress(Math.min(99, pct), t(label, { pct: Math.floor(Math.min(99, pct)) }))
   const reset = async () => {
     await window.bar.recaps.importReset(id)
     sink = new Sink(id)
   }
   const whole = async (why: string) => {
-    if (file.size > WHOLE_FILE_LIMIT) throw new Error(`${why} Files like this can only be imported up to ${Math.round(WHOLE_FILE_LIMIT / 1048576)} MB; convert it to MP3 or WAV first (any length works for those).`)
-    progress(5, 'Decoding…')
+    if (file.size > WHOLE_FILE_LIMIT) throw new Error(`${why} ${t('Files like this can only be imported up to {mb} MB; convert it to MP3 or WAV first (any length works for those).', { mb: Math.round(WHOLE_FILE_LIMIT / 1048576) })}`.trim())
+    progress(5, t('Decoding…'))
     sink.write(await decodeWhole(await file.arrayBuffer()))
   }
   const ctl = new AbortController()
   signal.addEventListener('abort', () => ctl.abort(), { once: true })
   try {
-    if (kind === 'wav') await viaWav(read, file.size, sink, step('Reading the WAV file…'), ctl.signal)
-    else if (kind === 'mp3') await viaMp3(read, file.size, sink, step('Decoding the MP3…'), ctl.signal)
+    if (kind === 'wav') await viaWav(read, file.size, sink, step('Reading the WAV file… {pct}%'), ctl.signal)
+    else if (kind === 'mp3') await viaMp3(read, file.size, sink, step('Decoding the MP3… {pct}%'), ctl.signal)
     else if (kind === 'mp4' || kind === 'webm' || kind === 'ogg') {
       let d: Demuxer | null = null
       try {
         d = kind === 'mp4' ? await mp4Demuxer(read, file.size) : kind === 'webm' ? await webmDemuxer(read, file.size) : await oggDemuxer(read, file.size)
       } catch (e: any) {
-        await whole(e?.message ?? 'This file could not be read piece by piece.')
+        await whole(t(e?.message ?? 'This file could not be read piece by piece.'))
       }
       if (d) {
         try {
           if (typeof AudioDecoder === 'undefined') throw new Error('unsupported:no decoder')
-          await viaDecoder(d, file.size, sink, step('Decoding the sound…'), ctl.signal)
+          await viaDecoder(d, file.size, sink, step('Decoding the sound… {pct}%'), ctl.signal)
         } catch (e: any) {
           if (e instanceof Cancelled) throw e
           await reset()
-          await whole(String(e?.message).startsWith('unsupported:') ? `This computer can't decode this file's audio (${d.track.codec}) piece by piece.` : `Decoding stopped part-way (${e?.message ?? e}).`)
+          await whole(String(e?.message).startsWith('unsupported:') ? t("This computer can't decode this file's audio ({codec}) piece by piece.", { codec: d.track.codec }) : t('Decoding stopped part-way ({error}).', { error: e?.message ?? e }))
         }
       }
-    } else await whole(kind === 'unknown' ? 'This file type is not recognised.' : '')
-    if (sink.seconds < 0.5) throw new Error('No sound found in this file.')
+    } else await whole(kind === 'unknown' ? t('This file type is not recognised.') : '')
+    if (sink.seconds < 0.5) throw new Error(t('No sound found in this file.'))
     sink.flush()
-    progress(100, 'Saving…')
+    progress(100, t('Saving…'))
     const r = await window.bar.recaps.importFinish(id)
-    if (!r) throw new Error('The imported recording could not be saved.')
+    if (!r) throw new Error(t('The imported recording could not be saved.'))
     return r
   } catch (e: any) {
     await window.bar.recaps.importCancel(id)
     if (e instanceof Cancelled || signal.aborted) throw new Error('Cancelled')
     const msg = e?.message ?? String(e)
-    if (/Unable to decode|EncodingError|decode audio data/i.test(msg)) throw new Error(`"${file.name}" could not be decoded. It may be damaged, or its sound uses a format this computer can't play. Converting it to MP3 usually fixes this.`)
+    if (/Unable to decode|EncodingError|decode audio data/i.test(msg)) throw new Error(t('"{file}" could not be decoded. It may be damaged, or its sound uses a format this computer can\'t play. Converting it to MP3 usually fixes this.', { file: file.name }))
     throw new Error(msg)
   }
 }

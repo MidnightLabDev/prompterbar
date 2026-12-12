@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Meeting } from './env'
 import { mdToHtml } from './recapFormat'
 import { untilText, whenText } from './meetings'
+import { summaryLang } from './settings'
 
 // A meeting from your calendar: when, the join link, who is on it (matched to People) and talking points.
 
@@ -39,7 +40,7 @@ export default function MeetingPanel(p: Props) {
                 <div className="item-title" dir="auto">{x.title}</div>
                 <div className="hint">
                   {whenText(x)} · {untilText(x, p.now)}
-                  {x.attendees.length ? ` · ${x.attendees.length} ${x.attendees.length === 1 ? 'person' : 'people'}` : ''}
+                  {x.attendees.length ? ' · ' + t('People: {n}', { n: x.attendees.length }) : ''}
                   {x.join ? ` · ${x.join.service}` : ''}
                 </div>
               </div>
@@ -65,11 +66,11 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
   const talkingPoints = async () => {
     setNote('')
     const inp = await window.bar.calendar.talkingInput(m.key)
-    if (!inp) return setNote('This meeting is no longer on your calendar.')
+    if (!inp) return setNote(t('This meeting is no longer on your calendar.'))
     const cfg = await window.bar.ai.config()
     if (!cfg.hasKey) {
       setPoints(inp.plain)
-      setNote('Without AI: open items and your last calls. Set up AI (✨ AI in the Script tab, or Ollama for free and offline) for written talking points.')
+      setNote(t('Without AI: open items and your last calls. Set up AI (✨ AI in the Script tab, or Ollama for free and offline) for written talking points.'))
       return
     }
     pointsRef.current = ''
@@ -86,10 +87,10 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
       setBusy(false)
       if (x.error) {
         setPoints(inp.plain)
-        setNote(`AI: ${x.error} Showing the list without AI instead.`)
+        setNote(t('AI: {error} Showing the list without AI instead.', { error: t(x.error) }))
       }
     })
-    job.current = await window.bar.ai.run({ task: 'talking', input: inp.input, language: inp.language })
+    job.current = await window.bar.ai.run({ task: 'talking', input: inp.input, language: summaryLang() || inp.language })
   }
   const stop = () => {
     if (job.current) window.bar.ai.cancel(job.current)
@@ -112,7 +113,7 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
       </div>
       <div className="controls">
         {m.join ? (
-          <button className="primary" onClick={() => window.bar.openExternal(m.join!.url)} title={m.join.url}>{t("Join")} {m.join.service}</button>
+          <button className="primary" onClick={() => window.bar.openExternal(m.join!.url)} title={m.join.url}>{t('Join {service}', { service: m.join.service })}</button>
         ) : (
           <span className="hint">{t("No join link in the invite")}{m.location ? `: ${m.location}` : ''}</span>
         )}
@@ -131,13 +132,13 @@ function MeetingCard({ m, now, onOpenPerson, onChanged }: { m: Meeting; now: num
             {m.attendees.map((a) =>
               a.personId ? (
                 <span key={a.email || a.name} className="chip">
-                  <button className="chip-name" dir="auto" title={`Open ${a.personName}'s page`} onClick={() => onOpenPerson(a.personId!)}>{a.personName}</button>
+                  <button className="chip-name" dir="auto" title={t("Open {name}'s page", { name: a.personName ?? '' })} onClick={() => onOpenPerson(a.personId!)}>{a.personName}</button>
                   {a.organizer && <span className="hint">{t("organiser")}</span>}
                 </span>
               ) : (
                 <span key={a.email || a.name} className="chip suggest" title={a.email}>
                   <span dir="auto">{a.name}</span>
-                  <button className="chip-ok" disabled={adding !== null} title={`Add ${a.name} to People`} onClick={() => addPerson(a.name, a.email)}>＋</button>
+                  <button className="chip-ok" disabled={adding !== null} title={t('Add {name} to People', { name: a.name })} onClick={() => addPerson(a.name, a.email)}>＋</button>
                 </span>
               )
             )}

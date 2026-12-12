@@ -1,8 +1,8 @@
-import { setUiLang, t } from './i18n'
+import { langName, setUiLang, t, tb } from './i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { load, save, ScrollMode, Settings } from './settings'
 import { advance, tokenise } from './follow'
-import { languagesFor, startListening, VoiceHandle } from './voice'
+import { languagesFor, startListening, voiceGap, VoiceHandle } from './voice'
 import { listMics, MicMeter, startMeter } from './mic'
 import { loadScripts, newId, readScriptFile, saveScripts, Script, titleOf } from './scripts'
 import AiPanel from './AiPanel'
@@ -18,11 +18,10 @@ import { nextMeeting, untilText, useMeetings } from './meetings'
 
 type Mode = 'edit' | 'prompt'
 
-const MODES: { id: ScrollMode; label: string; tip: string }[] = [
-  { id: 'manual', label: 'Manual', tip: 'Scrolls at a fixed speed' },
-  { id: 'talk', label: 'Talk', tip: 'Scrolls while you speak, pauses when you stop. Any language.' },
-  { id: 'voice', label: 'Voice', tip: 'Follows the exact words you say (23 languages, offline)' }
-]
+const MODES: ScrollMode[] = ['manual', 'talk', 'voice']
+const modeLabel = (m: ScrollMode): string => (m === 'manual' ? t('Manual') : m === 'talk' ? t('Talk') : t('Voice'))
+const modeTip = (m: ScrollMode): string =>
+  m === 'manual' ? t('Scrolls at a fixed speed') : m === 'talk' ? t('Scrolls while you speak, pauses when you stop. Any language.') : t('Follows the exact words you say (23 languages, offline)')
 
 export default function App() {
   const [s, setS] = useState<Settings>(load)
@@ -104,13 +103,13 @@ export default function App() {
     if (item) update({ currentId: id, script: item.text })
   }
   const deleteScript = () => {
-    if (!confirm('Delete this script?')) return
+    if (!confirm(t('Delete this script?'))) return
     const rest = library.filter((x) => x.id !== s.currentId)
     if (rest.length) {
       setLib(rest)
       update({ currentId: rest[0].id, script: rest[0].text })
     } else {
-      const blank = { id: newId(), title: 'Untitled script', text: '', updated: Date.now() }
+      const blank = { id: newId(), title: t('Untitled script'), text: '', updated: Date.now() }
       setLib([blank])
       update({ currentId: blank.id, script: '' })
     }
@@ -118,7 +117,7 @@ export default function App() {
   // Replace the open script with an AI version, keeping the old one as a backup in the library.
   const replaceWithAi = (text: string) => {
     const cur = library.find((x) => x.id === s.currentId)
-    const backup = cur ? [{ ...cur, id: newId(), title: `${cur.title} (before AI)` }] : []
+    const backup = cur ? [{ ...cur, id: newId(), title: t('{title} (before AI)', { title: cur.title }) }] : []
     setLib([...library.map((x) => (x.id === s.currentId ? { ...x, text, title: titleOf(text), updated: Date.now() } : x)), ...backup])
     update({ script: text })
   }
@@ -171,7 +170,13 @@ export default function App() {
   const [level, setLevel] = useState(0)
   const lastVoiceAt = useRef(0)
   const [testMic, setTestMic] = useState(false)
-  const meterOn = (mode === 'edit' && testMic) || (mode === 'prompt' && playing && s.scrollMode !== 'manual')
+  // Voice set to Auto, but the script is in a language with no voice pack (e.g. Urdu): use Talk mode instead.
+  const gap = useMemo(() => (s.scrollMode === 'voice' && s.voiceLang === 'auto' ? voiceGap(s.script) : ''), [s.scrollMode, s.voiceLang, s.script])
+  const gapNote = gap ? t("Voice-follow can't read {language} yet — using Talk mode.", { language: langName(gap) }) : ''
+  const scrollMode: ScrollMode = gap ? 'talk' : s.scrollMode
+  const modeRef = useRef(scrollMode)
+  modeRef.current = scrollMode
+  const meterOn = (mode === 'edit' && testMic) || (mode === 'prompt' && playing && scrollMode !== 'manual')
 
   useEffect(() => {
     listMics().then(setMics).catch(() => setMics([]))
@@ -189,7 +194,7 @@ export default function App() {
       if (l > sRef.current.talkGate) lastVoiceAt.current = performance.now()
     })
       .then((m) => (stopped ? m.stop() : (meter = m)))
-      .catch((e) => setError(`Microphone: ${e?.message ?? e}`))
+      .catch((e) => setError(t('Microphone: {error}', { error: e?.message ?? e })))
     return () => {
       stopped = true
       meter?.stop()
@@ -231,7 +236,7 @@ export default function App() {
     const r = await window.bar.remote.start()
     if ('error' in r) {
       setRemoteOpen(false)
-      return setError(`Couldn't start the phone remote: ${r.error}`)
+      return setError(t("Couldn't start the phone remote: {error}", { error: r.error }))
     }
     setRemote(r)
   }
@@ -241,8 +246,8 @@ export default function App() {
     setRemoteOpen(false)
   }
   useEffect(() => {
-    window.bar?.remote?.onMessage((t) => {
-      setNote(t)
+    window.bar?.remote?.onMessage((msg) => {
+      setNote(msg)
       window.clearTimeout(noteTimer.current)
       noteTimer.current = window.setTimeout(() => setNote(''), 12000)
     })
@@ -264,8 +269,8 @@ export default function App() {
       })
     }
     tick()
-    const t = window.setInterval(tick, 1000)
-    return () => window.clearInterval(t)
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
   }, [remote, mode])
 
   const applyOffset = () => {
@@ -283,7 +288,7 @@ export default function App() {
       if (last.current !== null) {
         const dt = Math.min(0.1, (t - last.current) / 1000)
         const el = scroller.current
-        const m = sRef.current.scrollMode
+        const m = modeRef.current
         if (m === 'voice') {
           const target = wordEls.current[posRef.current] ?? wordEls.current[posRef.current - 1]
           if (el && target) {
@@ -312,7 +317,7 @@ export default function App() {
 
   // ---------- Voice-follow: listen while prompting ----------
   useEffect(() => {
-    if (!(playing && s.scrollMode === 'voice')) return
+    if (!(playing && scrollMode === 'voice')) return
     let cancelled = false
     const langs = languagesFor(s.script, s.voiceLang)
     startListening(
@@ -333,7 +338,7 @@ export default function App() {
         else voice.current = h
       })
       .catch((err) => {
-        setVoiceStatus(`Voice-follow unavailable: ${err?.message ?? err}`)
+        setVoiceStatus(t('Voice-follow unavailable: {error}', { error: err?.message ?? err }))
         setPlaying(false)
       })
     return () => {
@@ -342,7 +347,7 @@ export default function App() {
       voice.current = null
       setVoiceStatus('')
     }
-  }, [playing, s.scrollMode, s.voiceLang, s.micId, words, s.script])
+  }, [playing, scrollMode, s.voiceLang, s.micId, words, s.script])
 
   const [updateReady, setUpdateReady] = useState('')
   const [version, setVersion] = useState('')
@@ -352,7 +357,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? `Downloading voice pack… ${pct}%` : 'Loading voice pack…'))
+    window.bar?.onModelProgress((pct) => setVoiceStatus(pct < 100 ? t('Downloading voice pack… {pct}%', { pct }) : t('Loading voice pack…')))
   }, [])
 
   // ---------- Start, countdown, restart, jump ----------
@@ -467,7 +472,7 @@ export default function App() {
         setError('')
       }
     } catch (e: any) {
-      setError(`Recording: ${e?.message ?? e}`)
+      setError(t('Recording: {error}', { error: e?.message ?? e }))
     } finally {
       recBusy.current = false
     }
@@ -498,10 +503,10 @@ export default function App() {
   }
   const callNudge = call && (
     <div className="call-nudge" role="alert">
-      <span className="grow">{t("📞 Call started in")} <b>{call.label}</b>. {t('Record?')}</span>
+      <span className="grow">{tb('📞 Call started in <b>{app}</b>. Record?', { app: call.label })}</span>
       <button className="rec-btn small" onClick={() => { setCall(null); toggleRecord() }}>{t("● Record")}</button>
       <button className="ghost" onClick={() => setCall(null)}>{t("Dismiss")}</button>
-      <button className="link" onClick={() => muteCallApp(call.id)}>{t("Don't ask for")} {call.id}</button>
+      <button className="link" onClick={() => muteCallApp(call.id)}>{t("Don't ask for {app}", { app: call.id })}</button>
     </div>
   )
 
@@ -585,8 +590,8 @@ export default function App() {
           </div>
           <div className="spacer" />
           {next && (
-            <button className="next-pill" dir="auto" title={`${next.title}. Click for details, join link and talking points.`} onClick={() => setMeetingOpen(next.key)}>
-              {next.start <= now ? 'Now' : 'Next'}: <span className="next-title">{next.title}</span> {untilText(next, now)}
+            <button className="next-pill" dir="auto" title={t('{title}. Click for details, join link and talking points.', { title: next.title })} onClick={() => setMeetingOpen(next.key)}>
+              {next.start <= now ? t('Now:') : t('Next:')} <span className="next-title">{next.title}</span> {untilText(next, now)}
             </button>
           )}
           {!next && meetings.length > 0 && (
@@ -641,7 +646,7 @@ export default function App() {
         {pinned && (
           <div className="pinned-line hint">
             📌 <button className="link" dir="auto" onClick={() => openPerson(pinned.person.id)}>{pinned.person.name}</button>
-            {' '}· {pinnedOpen.length ? `${pinnedOpen.length} open item${pinnedOpen.length === 1 ? '' : 's'}, shown on the prompter` : t('nothing open')}
+            {' '}· {pinnedOpen.length ? t('Open items: {n}, shown on the prompter', { n: pinnedOpen.length }) : t('nothing open')}
             <button className="icon" title={t("Unpin")} onClick={() => update({ pinnedPerson: '' })}>✕</button>
           </div>
         )}
@@ -665,8 +670,8 @@ export default function App() {
         <div className="controls">
           <div className="segmented" role="radiogroup" aria-label={t("Scrolling")}>
             {MODES.map((m) => (
-              <button key={m.id} title={t(m.tip)} className={s.scrollMode === m.id ? 'on' : ''} onClick={() => update({ scrollMode: m.id })}>
-                {t(m.label)}
+              <button key={m} title={modeTip(m)} className={s.scrollMode === m ? 'on' : ''} onClick={() => update({ scrollMode: m })}>
+                {modeLabel(m)}
               </button>
             ))}
           </div>
@@ -685,12 +690,18 @@ export default function App() {
               {t('Speed')} <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
             </label>
           )}
-          {s.scrollMode === 'talk' && (
+          {gap && (
+            <label>
+              {t('Speed')} <input type="range" min={5} max={200} value={s.speed} onChange={(e) => update({ speed: +e.target.value })} />
+            </label>
+          )}
+          {scrollMode === 'talk' && (
             <label title={t("How loud counts as talking")}>
               {t('Sensitivity')} <input type="range" min={5} max={60} value={Math.round((0.65 - s.talkGate) * 100)} onChange={(e) => update({ talkGate: 0.65 - +e.target.value / 100 })} />
             </label>
           )}
         </div>
+        {gapNote && <div className="hint warn" role="status">{gapNote}</div>}
 
         <div className="controls">
           <label className="grow">
@@ -698,11 +709,11 @@ export default function App() {
             <select className="grow" value={s.micId} onChange={(e) => update({ micId: e.target.value })}>
               <option value="">{t("System default")}</option>
               {mics.map((m) => (
-                <option key={m.deviceId} value={m.deviceId}>{m.label || 'Microphone'}</option>
+                <option key={m.deviceId} value={m.deviceId}>{m.label || t('Microphone')}</option>
               ))}
             </select>
           </label>
-          <button className={testMic ? 'ghost on' : 'ghost'} onClick={() => setTestMic((v) => !v)}>{t(testMic ? 'Stop test' : 'Test mic')}</button>
+          <button className={testMic ? 'ghost on' : 'ghost'} onClick={() => setTestMic((v) => !v)}>{testMic ? t('Stop test') : t('Test mic')}</button>
           <div className="meter" title={t("Mic level. The line marks where Talk mode starts moving.")}>
             <div className="fill" style={{ width: `${Math.round(level * 100)}%`, background: level > s.talkGate ? 'var(--ok)' : 'var(--muted)' }} />
             <div className="gate" style={{ left: `${Math.round(s.talkGate * 100)}%` }} />
@@ -762,7 +773,7 @@ export default function App() {
             <select value={displays.some((d) => d.id === s.studioDisplay) ? s.studioDisplay : 0} onFocus={refreshDisplays} onChange={(e) => update({ studioDisplay: +e.target.value })}>
               <option value={0}>{t("This bar (under the camera)")}</option>
               {displays.map((d) => (
-                <option key={d.id} value={d.id}>{t("Full screen on")} {d.label}</option>
+                <option key={d.id} value={d.id}>{t('Full screen on {screen}', { screen: d.label })}</option>
               ))}
             </select>
           </label>
@@ -771,7 +782,7 @@ export default function App() {
             {t("Clicker keys")}
           </label>
           <div className="spacer" />
-          <button className={remote ? 'ghost on' : 'ghost'} onClick={() => (remote ? setRemoteOpen(true) : openRemote())} title={t("Control the prompter from your phone on the same Wi-Fi")}>{t("📱 Phone remote")}{remote ? ' · on' : ''}</button>
+          <button className={remote ? 'ghost on' : 'ghost'} onClick={() => (remote ? setRemoteOpen(true) : openRemote())} title={t("Control the prompter from your phone on the same Wi-Fi")}>{t("📱 Phone remote")}{remote ? ' · ' + t('on') : ''}</button>
         </div>
 
           </>
@@ -831,7 +842,7 @@ export default function App() {
           </div>
         )}
 
-        {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(t) => addScript(t)} onReplace={replaceWithAi} />}
+        {showAi && tab === 'script' && <AiPanel script={s.script} onClose={() => setShowAi(false)} onNew={(text) => addScript(text)} onReplace={replaceWithAi} write={s.aiWrite} translate={s.aiTranslate} onPrefs={update} />}
 
         {tab === 'script' && <div className="hint">{t("Ctrl+Alt+Space play/pause · Ctrl+Alt+↑↓ speed · Ctrl+Alt+←→ jump · Ctrl+Alt+R restart · Ctrl+Alt+E edit · Ctrl+Alt+V mode · Ctrl+Alt+C record · Ctrl+Alt+L reading line · Ctrl+Alt+H hide")}</div>}
       </div>
@@ -839,7 +850,7 @@ export default function App() {
   }
 
   // ---------- Prompt view ----------
-  const glow = s.scrollMode !== 'manual' && playing ? level : 0
+  const glow = scrollMode !== 'manual' && playing ? level : 0
   return (
     <div className={`shell prompt ${themeClass}${studio ? ' studio' : ''}`} style={shellStyle}>
       <div className="dragstrip" title={t("Drag to move")} />
@@ -855,7 +866,7 @@ export default function App() {
               <span
                 key={i}
                 ref={(el) => (wordEls.current[tk.word] = el)}
-                className={[s.scrollMode === 'voice' && tk.word < wordPos ? 'said' : '', markerSet.has(tk.word) ? 'marker' : ''].join(' ').trim() || undefined}
+                className={[scrollMode === 'voice' && tk.word < wordPos ? 'said' : '', markerSet.has(tk.word) ? 'marker' : ''].join(' ').trim() || undefined}
               >
                 {tk.text}
               </span>
@@ -866,30 +877,30 @@ export default function App() {
       </div>
       {recording && <div className="rec-dot" title={t("Recording this call. Ctrl+Alt+C to stop.")}>{t("● REC")} {clock(elapsed)}</div>}
       {pinned && s.showPinned && (
-        <div className="pin-card" title={`Open items with ${pinned.person.name}`}>
+        <div className="pin-card" title={t('Open items with {name}', { name: pinned.person.name })}>
           <div className="pin-head" dir="auto">📌 {pinned.person.name}</div>
           {!pinnedOpen.length && <div className="pin-item">{t("Nothing open")}</div>}
           {pinnedOpen.slice(0, 4).map((it) => (
             <label key={it.id} className={`pin-item${isOverdue(it) ? ' late' : ''}`} dir="auto">
               <input type="checkbox" onChange={() => markDone(it.id)} />
-              <span><b>{it.owes === 'me' ? 'You:' : 'They:'}</b> {it.text}{dueLabel(it) ? ` · ${dueLabel(it)}` : ''}</span>
+              <span><b>{it.owes === 'me' ? t('You:') : t('They:')}</b> {it.text}{dueLabel(it) ? ` · ${dueLabel(it)}` : ''}</span>
             </label>
           ))}
-          {pinnedOpen.length > 4 && <div className="pin-item">+{pinnedOpen.length - 4} {t('more')}</div>}
+          {pinnedOpen.length > 4 && <div className="pin-item">{t('+{n} more', { n: pinnedOpen.length - 4 })}</div>}
         </div>
       )}
       {call && <div className="prompt-nudge">{callNudge}</div>}
       {count > 0 && <div className="countdown" onClick={cancelCountdown}>{count}</div>}
       {note && <div className="remote-note" dir="auto" onClick={() => setNote('')} style={{ transform: s.mirror ? 'scaleX(-1)' : undefined }}>📱 {note}</div>}
-      {s.scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? '● Listening' : voiceStatus}</div>}
-      {s.scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{glow > s.talkGate ? t('● Talking') : t('Paused, waiting for you')}</div>}
+      {scrollMode === 'voice' && voiceStatus && <div className={voiceStatus === 'Listening' ? 'voice on' : 'voice'}>{voiceStatus === 'Listening' ? t('● Listening') : voiceStatus}</div>}
+      {scrollMode === 'talk' && playing && <div className={glow > s.talkGate ? 'voice on' : 'voice'}>{gap ? gapNote + ' · ' : ''}{glow > s.talkGate ? t('● Talking') : t('Paused, waiting for you')}</div>}
       <div className="mini">
         <button className="icon" onClick={togglePlay} title={t("Play / pause")}>{playing || count ? '❚❚' : '▶'}</button>
-        {s.scrollMode !== 'voice' && (
+        {scrollMode !== 'voice' && (
           <>
-            <button className="icon" onClick={() => changeSpeed(-5)}>−</button>
+            <button className="icon" onClick={() => changeSpeed(-5)} title={t('Slower')}>−</button>
             <span className="speed">{s.speed}</span>
-            <button className="icon" onClick={() => changeSpeed(5)}>+</button>
+            <button className="icon" onClick={() => changeSpeed(5)} title={t('Faster')}>+</button>
           </>
         )}
         {markerWords.length > 0 && (
@@ -898,11 +909,11 @@ export default function App() {
             <button className="icon" onClick={() => jump(1)} title={t("Next jump point")}>⤓</button>
           </>
         )}
-        <button className="icon" title={`Mode: ${s.scrollMode}. Click to switch.`} onClick={cycleMode}>
+        <button className="icon" title={t('Mode: {mode}. Click to switch.', { mode: modeLabel(s.scrollMode) })} onClick={cycleMode}>
           {s.scrollMode === 'manual' ? '⏱' : s.scrollMode === 'talk' ? '💬' : '🎙'}
         </button>
         {pinned && (
-          <button className={s.showPinned ? 'icon on' : 'icon'} title={`${s.showPinned ? 'Hide' : 'Show'} ${pinned.person.name}'s open items`} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
+          <button className={s.showPinned ? 'icon on' : 'icon'} title={s.showPinned ? t("Hide {name}'s open items", { name: pinned.person.name }) : t("Show {name}'s open items", { name: pinned.person.name })} onClick={() => update({ showPinned: !s.showPinned })}>👤</button>
         )}
         <button className={s.showReadingLine ? 'icon on' : 'icon'} title={s.showReadingLine ? t('Hide the reading line (Ctrl+Alt+L)') : t('Show the reading line (Ctrl+Alt+L)')} onClick={() => update({ showReadingLine: !s.showReadingLine })}>⎯</button>
         <button className="icon" onClick={() => changeFont(-2)} title={t("Smaller text")}>{t("A−")}</button>

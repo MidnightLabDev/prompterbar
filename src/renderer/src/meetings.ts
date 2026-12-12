@@ -1,3 +1,4 @@
+import { locale, t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { Meeting } from './env'
 
@@ -35,24 +36,24 @@ export function nextMeeting(list: Meeting[], now: number): Meeting | null {
 export function untilText(m: Meeting, now: number): string {
   if (m.start <= now) {
     const left = Math.round((m.end - now) / 60000)
-    return left <= 1 ? 'ending now' : `now, ${left} min left`
+    return left <= 1 ? t('ending now') : t('now, {n} min left', { n: left })
   }
   const mins = Math.round((m.start - now) / 60000)
-  if (mins < 1) return 'starting now'
-  if (mins < 60) return `in ${mins} min`
+  if (mins < 1) return t('starting now')
+  if (mins < 60) return t('in {n} min', { n: mins })
   const h = Math.floor(mins / 60)
   const rest = mins % 60
-  if (h < 6) return `in ${h} h${rest ? ` ${rest} min` : ''}`
-  return `at ${timeOf(m.start)}`
+  if (h < 6) return rest ? t('in {h} h {n} min', { h, n: rest }) : t('in {h} h', { h })
+  return t('at {time}', { time: timeOf(m.start) })
 }
 
-export const timeOf = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+export const timeOf = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 
 export function whenText(m: Meeting): string {
   const d = new Date(m.start)
   const today = new Date()
   const tomorrow = new Date(Date.now() + 86400000)
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-  const day = same(d, today) ? 'Today' : same(d, tomorrow) ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  const day = same(d, today) ? t('Today') : same(d, tomorrow) ? t('Tomorrow') : d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
   return `${day}, ${timeOf(m.start)}–${timeOf(m.end)}`
 }

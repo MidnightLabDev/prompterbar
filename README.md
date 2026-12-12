@@ -8,7 +8,7 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
 
 <p>
   <img src="docs/screenshots/editor.png" width="49%" alt="Script editor with English and Arabic, Voice mode" />
-  <img src="docs/screenshots/ai.png" width="49%" alt="AI scripts: translate into Gulf Arabic" />
+  <img src="docs/screenshots/ai-translate.png" width="49%" alt="AI scripts: translate into any language, here Gulf Arabic" />
 </p>
 <p align="center">
   <img src="docs/screenshots/studio.png" width="32%" alt="Studio mode on a second screen with a note from the phone" />
@@ -60,7 +60,7 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 - Three ways to scroll:
   - **Manual**: smooth scrolling at the speed you set
   - **Talk**: scrolls while you speak and pauses when you stop. Works in any language
-  - **Voice**: follows the exact words you say in 23 languages, even when one script mixes two (for example English and Arabic). Speech runs offline on your computer. Auto picks the language from your script. Voice packs download once, most about 40 to 50 MB: English, English (India), Arabic (318 MB, Modern Standard), French, Spanish, German, Turkish, Portuguese, Italian, Dutch, Polish, Catalan, Russian, Ukrainian, Uzbek, Persian, Hindi, Gujarati, Telugu, Chinese, Japanese, Korean and Vietnamese
+  - **Voice**: follows the exact words you say in 23 languages, even when one script mixes two (for example English and Arabic). Speech runs offline on your computer. Auto picks the language from your script. Voice packs download once, most about 40 to 50 MB: English, English (India), Arabic (318 MB, Modern Standard), French, Spanish, German, Turkish, Portuguese, Italian, Dutch, Polish, Catalan, Russian, Ukrainian, Uzbek, Persian, Hindi, Gujarati, Telugu, Chinese, Japanese, Korean and Vietnamese. If your script is in a language without a voice pack (for example Urdu), Voice mode says so and uses Talk mode instead
 - Pick your microphone, with a live level meter
 - Saved scripts library: keep as many scripts as you like, and open or drop in .txt, .md and Word (.docx) files
 - Jump points: start a line with `#` and jump between sections with Ctrl+Alt+← / →
@@ -72,7 +72,7 @@ About 3 GB covers everything: the Arabic voice pack (318 MB), the graphics-card 
 - **Studio mode**: fill a whole second screen or teleprompter glass, with its own big text size (A− / A+ while reading)
 - **Phone remote**: scan a QR code and control the prompter from your phone on the same Wi-Fi: play, pause, speed, jump, text size, and send a note to the screen. Off until you turn it on; the link carries a secret key. It picks your Wi-Fi or cable address and skips WSL, Docker, VirtualBox and VPN adapters. The first time, Windows may ask to allow PrompterBar through the firewall: tick **Private networks** and press **Allow**
 - **Clickers and foot pedals**: turn on in ⚙ Settings. Page Down moves on, Page Up goes back, while you're reading. Off by default, because while it's on those keys stop working in your slides and browser
-- App in English or Arabic (⚙ → App language)
+- App in English, Arabic, Spanish, French, Turkish, Urdu, Hindi, Portuguese and Chinese (⚙ → App language; Automatic follows your system). Arabic and Urdu are right to left. Translations can be improved by anyone: see [CONTRIBUTING.md](CONTRIBUTING.md)
 - Windows, Mac and Linux
 - Global shortcuts, so you never have to click it during a call
 - Everything is saved on your computer, with no account and no cloud
@@ -130,8 +130,10 @@ The installer and a portable `.exe` land in the `dist/` folder.
 Click ✨ AI in the editor to:
 
 - **Write from notes**: paste rough notes, pick a tone, length and language, get a ready-to-read script with jump points.
-- **Translate**: English ↔ Arabic, written to sound natural when spoken. Arabic in Modern Standard, Gulf, Levantine or Egyptian.
-- **Rewrite for speaking**: shorter sentences, easier words, section jump points.
+- **Translate**: from any language into any of the 23 voice-follow languages, or type another one under **Other…**. It works out which language your script is in by itself and writes it to sound natural when spoken. Regional versions: Arabic (Modern Standard, Gulf, Levantine, Egyptian, Iraqi, Maghrebi), Spanish (Spain, Latin America), Portuguese (Brazil, Portugal), French (France, Canada), Chinese (Simplified, Traditional) and English (American, British, Indian). A script in Arabic goes into English by default; otherwise PrompterBar remembers the language you picked last.
+- **Rewrite for speaking**: shorter sentences, easier words, section jump points, in the same language or another one.
+
+Right-to-left scripts (Arabic, Persian) keep their jump points, and Chinese and Japanese scripts are measured in characters, not words.
 
 Works with your own Claude (Anthropic) or OpenAI key, or any OpenAI-compatible service such as OpenRouter or Groq. For free and fully offline, install [Ollama](https://ollama.com) and use `http://localhost:11434/v1` with no key. The old version is kept in your library whenever you replace a script.
 
@@ -142,7 +144,8 @@ Open the **Recaps** tab and press **● Record** (or Ctrl+Alt+C) when your call 
 - **Records** your microphone and, on Windows, the sound of the call (everything your computer plays), so it works with Zoom, Teams, Meet, Slack or a phone app on your screen. No bot joins the call. On Mac only your microphone is recorded for now.
 - **Transcribes on your computer** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp). Nothing is uploaded. With an NVIDIA graphics card it uses the graphics card; otherwise the processor. English, Arabic and many more languages, with timestamps. When the call audio is recorded too, lines are marked **You** and **Them**.
 - Pick the speech model in ⚙: Base (148 MB, fastest), Small (488 MB), Medium (1.5 GB) or Large v3 Turbo (1.6 GB, best, especially for Arabic; the default with a graphics card). The first transcription downloads the engine (9 MB, or 736 MB for the NVIDIA graphics card version) and the model, once.
-- **✨ Summarize** sends the transcript to the AI service you set up (Claude, OpenAI, or a local Ollama for free and offline) and writes a summary, decisions and action items with owner and due date, in the language of the call. Optional: without AI you still get the transcript.
+- **✨ Summarize** sends the transcript to the AI service you set up (Claude, OpenAI, or a local Ollama for free and offline) and writes a summary, decisions and action items with owner and due date, in the language of the call, or in any language you pick under ⚙ → **Summaries in**. Optional: without AI you still get the transcript.
+- **Spoken language** in ⚙ lists every language Whisper transcribes (about 100). Leave it on Detect automatically, or pick one when a call is all in one language.
 - Notes, an editable title, search across all recordings, delete.
 - **Export**: copy as Markdown (pastes straight into Notion), save as .md, .txt or PDF.
 
@@ -158,12 +161,12 @@ Open the **People** tab to keep a simple page for everyone you talk to.
 
 ![A person page in PrompterBar](docs/screenshots/people.png)
 
-- **Add a person** with **＋ Add person**. Only the name is needed. Under ⚙ you can add their role, company, email and other names they go by (for example "Karim B." or their name in Arabic), so PrompterBar recognises them in your recaps.
+- **Add a person** with **＋ Add person**. Only the name is needed. Under ⚙ you can add their role, company, email and other names they go by (for example "Sam R." or their name in Arabic), so PrompterBar recognises them in your recaps.
 - **Link a call**: open a recap and use **People on this call** to pick someone or type a new name. PrompterBar also spots names it knows in the title, notes, transcript and summary and shows them with a **?**. Click ✓ to add them or ✕ if they weren't on the call. Nobody is added without your click.
 - **Who owes what**: each page has two lists, **You owe them** and **They owe you**. Action items from a recap summary are added automatically when the summary names the owner (or, for your own tasks, when they were the only person on the call). Add your own items too, set a due date, and tick them off. Overdue items turn red. Double-click an item to edit it, ⇄ moves it to the other list, ↗ opens the call it came from.
 - **Calls**: every call you linked, newest first. Click one to open the recap.
 - **Catch-ups**: under ⚙ pick how often you want to talk (every week, 2 weeks, 4 weeks, month or 3 months). People you're due to catch up with move to the top of the list. Each person shows when you last talked. Had a chat you didn't record? Press **✓ Talked today**.
-- **✨ Where we left off**: before your next call, press it for a short brief from your last few calls and open items, written in the language of your calls (English or Arabic). It uses the AI you set up, only when you press it, and works offline with Ollama. Without AI you get a quick brief: your last call, part of its summary and what's still open.
+- **✨ Where we left off**: before your next call, press it for a short brief from your last few calls and open items, written in the language of your calls, or the one you picked under Recaps → ⚙ → **Summaries in**. It uses the AI you set up, only when you press it, and works offline with Ollama. Without AI you get a quick brief: your last call, part of its summary and what's still open.
 - **During a call**: press 📌 on someone's page to show their open items in a corner of the prompter. 👤 on the prompter hides or shows them. Tick an item there to mark it done.
 - **Search** people by name, company, notes or to-do. **Export** a page with ⧉ MD (copy as Markdown) or **.md** (save a file).
 
@@ -244,7 +247,7 @@ A thin yellow line across the middle of the prompter, so your eyes always know w
 
 ## Privacy
 
-This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, and, only while you have 📱 Phone remote turned on, a small page served on your own network for your phone (it needs the secret key in the QR code), downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI, ✨ Summarize or ✨ Where we left off), sending that script, those notes, that transcript, or a person's recent call summaries (or transcripts), your notes about them and their open items to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). If you add a calendar link, PrompterBar downloads your calendar from that link (your own Google or Outlook address) every 15 minutes; the link is encrypted on your computer and a copy of the calendar is kept for when you're offline. The first time you press 🗣 Find speakers, it downloads the voice model and a small English speech model from [alphacephei.com](https://alphacephei.com/vosk/models). Notion and Linear are contacted only when you press Test, choose where to send, or Send, using your own token or key. Join links open in your own browser. Call detection only reads which apps on your computer are using the microphone and sends nothing. Call recordings, transcripts, voice fingerprints and your people pages stay on your computer and are never uploaded. Your keys, tokens and calendar links are encrypted with your system keychain and stored only on your computer.
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Speech is recognised on your computer. The only network requests are: downloading a voice pack from [alphacephei.com](https://alphacephei.com/vosk/models) the first time you turn on Voice mode, checking [GitHub Releases](https://github.com/MidnightLabDev/prompterbar/releases) for updates, and, only while you have 📱 Phone remote turned on, a small page served on your own network for your phone (it needs the secret key in the QR code), downloading the Whisper speech engine from [GitHub](https://github.com/ggml-org/whisper.cpp/releases) and its models from [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) the first time you transcribe a call, and, only if you press a button (✨ AI, ✨ Summarize or ✨ Where we left off), sending that script, those notes, that transcript, or a person's recent call summaries (or transcripts), your notes about them and their open items to the AI service you chose with your own key (Anthropic, OpenAI, or any address you enter, such as a local Ollama). If you add a calendar link, PrompterBar downloads your calendar from that link (your own Google or Outlook address) every 15 minutes; the link is encrypted on your computer and a copy of the calendar is kept for when you're offline. The first time you press 🗣 Find speakers, it downloads the voice model and a small English speech model from [alphacephei.com](https://alphacephei.com/vosk/models). Notion and Linear are contacted only when you press Test, choose where to send, or Send, using your own token or key. Join links and the **Help improve this translation** link open in your own browser. Call detection only reads which apps on your computer are using the microphone and sends nothing. Call recordings, transcripts, voice fingerprints and your people pages stay on your computer and are never uploaded. Your keys, tokens and calendar links are encrypted with your system keychain and stored only on your computer.
 
 ## Uninstall
 

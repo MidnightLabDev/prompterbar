@@ -1,4 +1,6 @@
 import { micConstraints } from './mic'
+import { t } from './i18n'
+import { languageOfScript, scriptCounts, VOICE_PACKS } from '../../shared/languages'
 
 // Microphone capture. The audio goes to the offline speech engine in the main process.
 
@@ -16,8 +18,12 @@ const STOPWORDS: Record<string, string[]> = {
   it: ['il', 'lo', 'gli', 'e', 'è', 'che', 'non', 'una', 'per', 'con', 'sono', 'della'],
   nl: ['de', 'het', 'en', 'is', 'een', 'niet', 'ik', 'wij', 'je', 'van', 'met', 'dat'],
   tr: ['ve', 'bir', 'bu', 'için', 'ile', 'çok', 'ben', 'biz', 'da', 'de', 'ne', 'olarak'],
-  pl: ['i', 'w', 'nie', 'się', 'na', 'jest', 'że', 'to', 'z', 'do', 'jak', 'oraz']
+  pl: ['i', 'w', 'nie', 'się', 'na', 'jest', 'że', 'to', 'z', 'do', 'jak', 'oraz'],
+  ca: ['és', 'amb', 'els', 'dels', 'als', 'molt', 'aquest', 'però', 'també', 'perquè', 'nosaltres', 'vosaltres'],
+  uz: ['va', 'bilan', 'uchun', 'emas', 'men', 'biz', 'ham', 'bir', 'edi', 'qilib', 'haqida', 'lekin']
 }
+
+const VIETNAMESE = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i
 
 export function guessLatin(script: string): string {
   const words = script.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
@@ -36,13 +42,29 @@ export function languagesFor(script: string, choice: string): string[] {
   if (choice !== 'auto') return [choice]
   const langs: string[] = []
   if (/[\u0600-\u06FF]/.test(script)) langs.push(/[پچژگ]/.test(script) ? 'fa' : 'ar')
-  if (/[A-Za-z]/.test(script)) langs.push(guessLatin(script))
+  if (/[A-Za-z]/.test(script)) langs.push(VIETNAMESE.test(script) ? 'vi' : guessLatin(script))
   if (/[\u0400-\u04FF]/.test(script)) langs.push(/[іїєґ]/i.test(script) ? 'uk' : 'ru')
   if (/[\u0900-\u097F]/.test(script)) langs.push('hi')
+  if (/[\u0A80-\u0AFF]/.test(script)) langs.push('gu')
+  if (/[\u0C00-\u0C7F]/.test(script)) langs.push('te')
   if (/[\u3040-\u30FF]/.test(script)) langs.push('ja')
   else if (/[\u4E00-\u9FFF]/.test(script)) langs.push('zh')
   if (/[\uAC00-\uD7AF]/.test(script)) langs.push('ko')
   return langs.length ? langs.slice(0, 3) : ['en']
+}
+
+/**
+ * When Voice is set to Auto and most of the script is in a language voice-follow has no pack for
+ * (for example Urdu), returns that language's code so the app can use Talk mode instead. '' otherwise.
+ */
+export function voiceGap(script: string): string {
+  const counts = scriptCounts(script)
+  if (!counts.length) return ''
+  let top = counts[0].script
+  if (top === 'han' && counts.some((c) => c.script === 'ja')) top = 'ja'
+  if (top === 'latin') return '' // Latin letters are always read by one of the packs
+  const lang = languageOfScript(top, script)
+  return VOICE_PACKS.includes(lang) ? '' : lang
 }
 
 export async function startListening(
@@ -51,7 +73,7 @@ export async function startListening(
   onWords: (words: string[]) => void,
   onStatus: (status: string) => void
 ): Promise<VoiceHandle> {
-  onStatus('Getting the voice pack ready…')
+  onStatus(t('Getting the voice pack ready…'))
   const rate = await window.bar.speechStart(langs)
 
   // Each language keeps its own stream of heard words.

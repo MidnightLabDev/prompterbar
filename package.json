@@ -1,7 +1,7 @@
 {
   "name": "prompterbar",
   "productName": "PrompterBar",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "A free, open-source teleprompter bar that sits under your webcam and stays hidden from screen share.",
   "main": "out/main/index.js",
   "license": "MIT",

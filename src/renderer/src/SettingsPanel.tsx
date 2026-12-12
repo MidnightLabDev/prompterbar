@@ -1,9 +1,10 @@
-import { t } from './i18n'
+import { locale, resolveUiLang, t, tb, UI_LANGS } from './i18n'
 import { useEffect, useState } from 'react'
 import type { CalendarLink } from './env'
 import type { Settings } from './settings'
 
 // One place for settings that aren't about a single script or recap.
+const CONTRIBUTING = 'https://github.com/MidnightLabDev/prompterbar/blob/main/CONTRIBUTING.md'
 
 interface Props {
   s: Settings
@@ -34,17 +35,24 @@ export default function SettingsPanel({ s, update, onClose, focus }: Props) {
             {t('App language')}
             <select value={s.uiLang} onChange={(e) => update({ uiLang: e.target.value as Settings['uiLang'] })}>
               <option value="auto">{t('Automatic (from your system)')}</option>
-              <option value="en">English</option>
-              <option value="ar">العربية</option>
+              {UI_LANGS.map((l) => (
+                <option key={l.id} value={l.id}>{l.native}</option>
+              ))}
             </select>
           </label>
+          {resolveUiLang(s.uiLang) !== 'en' && (
+            <div className="hint">
+              {t('Translations are written by people who use PrompterBar.')}{' '}
+              <button className="link" onClick={() => window.bar.openExternal(CONTRIBUTING)}>{t('Help improve this translation')}</button>
+            </div>
+          )}
           <label className="check">
             <input type="checkbox" checked={s.showReadingLine} onChange={(e) => update({ showReadingLine: e.target.checked })} />
             {t('Show reading line')} <span className="hint">{t('(the yellow line across the middle; Ctrl+Alt+L turns it on and off)')}</span>
           </label>
           {busyKeys.length > 0 && (
             <div className="hint">
-              {t('These shortcuts are taken by another app or by your system, so they do nothing here:')} {busyKeys.join(', ')}. {t('Use the buttons on the bar instead, or free the key in the other app and restart PrompterBar.')}
+              {t('These shortcuts are taken by another app or by your system, so they do nothing here: {keys}.', { keys: busyKeys.join(', ') })} {t('Use the buttons on the bar instead, or free the key in the other app and restart PrompterBar.')}
             </div>
           )}
         </section>
@@ -79,13 +87,13 @@ function CalendarSettings() {
     setLinks(r.ok ?? [])
     setUrl('')
     setLabel('')
-    setMsg({ ok: `Calendar added (${r.events} event${r.events === 1 ? '' : 's'} read).` })
+    setMsg({ ok: t('Calendar added. Events read: {n}.', { n: r.events ?? 0 }) })
   }
   const refresh = async () => {
     setBusy(true)
     setLinks(await window.bar.calendar.refresh())
     setBusy(false)
-    setMsg({ ok: 'Checked just now.' })
+    setMsg({ ok: t('Checked just now.') })
   }
 
   return (
@@ -96,7 +104,7 @@ function CalendarSettings() {
           <div className="grow">
             <div dir="auto">{l.label}</div>
             <div className={l.error ? 'error' : 'hint'}>
-              {l.error ? l.error : l.fetchedAt ? `${l.host} · checked ${new Date(l.fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : l.host}
+              {l.error ? l.error : l.fetchedAt ? `${l.host} · ${t('checked {time}', { time: new Date(l.fetchedAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}` : l.host}
             </div>
           </div>
           <button className="icon" title={t("Remove this calendar")} onClick={() => window.bar.calendar.remove(l.id).then(setLinks)}>🗑</button>
@@ -105,7 +113,7 @@ function CalendarSettings() {
       <div className="controls">
         <input className="field grow" type="password" placeholder={t("Paste your private calendar link (https://… or webcal://…)")} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <input className="field" style={{ width: 110 }} placeholder={t("Name (optional)")} value={label} onChange={(e) => setLabel(e.target.value)} />
-        <button className="ghost" disabled={busy || !url.trim()} onClick={add}>{busy ? 'Checking…' : 'Add'}</button>
+        <button className="ghost" disabled={busy || !url.trim()} onClick={add}>{busy ? t('Checking…') : t('Add')}</button>
         {links.length > 0 && <button className="icon" title={t("Check for changes now")} disabled={busy} onClick={refresh}>↻</button>}
       </div>
       {msg.error && <div className="error">{msg.error}</div>}
@@ -116,11 +124,11 @@ function CalendarSettings() {
       </div>
       {help && (
         <div className="hint help">
-          <b>{t("Google Calendar:")}</b> open calendar.google.com on a computer → ⚙ Settings → under "Settings for my calendars" click your calendar → scroll to "Integrate calendar" → copy <b>{t("Secret address in iCal format")}</b>.
+          {tb('<b>Google Calendar:</b> open calendar.google.com on a computer → ⚙ Settings → under "Settings for my calendars" click your calendar → scroll to "Integrate calendar" → copy <b>Secret address in iCal format</b>.')}
           <br />
-          <b>{t("Outlook / Microsoft 365:")}</b> outlook.office.com → ⚙ Settings → Calendar → Shared calendars → "Publish a calendar" → pick your calendar and "Can view all details" → Publish → copy the <b>{t("ICS")}</b> link.
+          {tb('<b>Outlook / Microsoft 365:</b> outlook.office.com → ⚙ Settings → Calendar → Shared calendars → "Publish a calendar" → pick your calendar and "Can view all details" → Publish → copy the <b>ICS</b> link.')}
           <br />
-          <b>Outlook.com:</b> outlook.live.com → ⚙ → Calendar → Shared calendars → Publish a calendar → copy the ICS link.
+          {tb('<b>Outlook.com:</b> outlook.live.com → ⚙ → Calendar → Shared calendars → Publish a calendar → copy the ICS link.')}
           <br />
           {t("Treat this link like a password: anyone who has it can see your calendar. If it ever leaks, reset it in the same place and paste the new one here.")}
         </div>
@@ -147,7 +155,7 @@ function CallSettings({ s, update }: { s: Settings; update: Props['update'] }) {
               {s.callMuted.map((id) => (
                 <span key={id} className="chip">
                   <span>{id}</span>
-                  <button className="chip-x" title={`${t('Ask again for')} ${id}`} onClick={() => update({ callMuted: s.callMuted.filter((x) => x !== id) })}>✕</button>
+                  <button className="chip-x" title={t('Ask again for {app}', { app: id })} onClick={() => update({ callMuted: s.callMuted.filter((x) => x !== id) })}>✕</button>
                 </span>
               ))}
             </div>
@@ -173,30 +181,33 @@ function SpeakerSettings({ s, update }: { s: Settings; update: Props['update'] }
         {t("After transcribing, tell voices apart and put names on people I've named before")}
       </label>
       <div className="hint">
-        Works on this computer, nothing is uploaded. Lines are grouped by voice into Speaker 1, 2… In a recap, pick who a speaker is under "Voices"; their voice fingerprint (a short list of numbers, not a recording) is saved on their People page so later calls name them by themselves. You can correct any name, and forget a voice on the person's page.
-        {info && !info.ready ? ` The first time, press 🗣 Find speakers in a recap to download the voice model (${info.downloadMb} MB from alphacephei.com).` : ''}
+        {t('Works on this computer, nothing is uploaded. Lines are grouped by voice into Speaker 1, 2… In a recap, pick who a speaker is under "Voices"; their voice fingerprint (a short list of numbers, not a recording) is saved on their People page so later calls name them by themselves. You can correct any name, and forget a voice on the person\'s page.')}
+        {info && !info.ready ? ' ' + t('The first time, press 🗣 Find speakers in a recap to download the voice model ({mb} MB from alphacephei.com).', { mb: info.downloadMb }) : ''}
         {info?.ready ? ' ' + t('The voice model is on this computer.') : ''}
       </div>
     </section>
   )
 }
 
-const TOKEN_HELP = {
-  notion: (
+// A function, so the text is translated when it is shown (not when the app starts).
+const tokenHelp = (service: 'notion' | 'linear') =>
+  service === 'notion' ? (
     <>
-      1. Go to <b>notion.so/profile/integrations</b> (Settings → Connections → Develop or manage integrations) and press <b>{t("New integration")}</b>. Give it a name like "PrompterBar", pick your workspace, type "Internal", and save.
-      <br />{t("2. Copy the")} <b>{t("Internal Integration Secret")}</b> (it starts with ntn_ or secret_) and paste it here.
-      <br />{t("3. In Notion, open the page or database where recaps should go →")} <b>•••</b> (top right) → <b>{t("Connections")}</b> → add your integration. PrompterBar can only see pages you share with it this way.
+      {tb('1. Go to <b>notion.so/profile/integrations</b> (Settings → Connections → Develop or manage integrations) and press <b>New integration</b>. Give it a name like "PrompterBar", pick your workspace, type "Internal", and save.')}
+      <br />
+      {tb('2. Copy the <b>Internal Integration Secret</b> (it starts with ntn_ or secret_) and paste it here.')}
+      <br />
+      {tb('3. In Notion, open the page or database where recaps should go → <b>•••</b> (top right) → <b>Connections</b> → add your integration. PrompterBar can only see pages you share with it this way.')}
     </>
-  ),
-  linear: (
+  ) : (
     <>
-      1. In Linear, open <b>Settings → Account → Security &amp; access</b> (linear.app/settings/account/security).
-      <br />{t("2. Under")} <b>{t("Personal API keys")}</b>{t(", press")} <b>{t("New API key")}</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).
-      <br />{t('3. Paste it here. Issues you send are created as you.')}
+      {tb('1. In Linear, open <b>Settings → Account → Security & access</b> (linear.app/settings/account/security).')}
+      <br />
+      {tb('2. Under <b>Personal API keys</b>, press <b>New API key</b>, name it "PrompterBar" and copy the key (it starts with lin_api_).')}
+      <br />
+      {t('3. Paste it here. Issues you send are created as you.')}
     </>
   )
-}
 
 function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
   const [has, setHas] = useState(false)
@@ -223,18 +234,18 @@ function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
     await test()
   }
   const remove = async () => {
-    if (!confirm(`Remove your ${name} ${service === 'notion' ? 'token' : 'key'} from this computer?`)) return
+    if (!confirm(service === 'notion' ? t('Remove your Notion token from this computer?') : t('Remove your Linear key from this computer?'))) return
     const st = await window.bar.integrations.save(service === 'notion' ? { notionToken: '' } : { linearToken: '' })
     setHas(st[service])
-    setMsg({ ok: 'Removed.' })
+    setMsg({ ok: t('Removed.') })
   }
   return (
     <section className="panel" id={`set-${service}`}>
-      <div className="section-title">{name} <span className="hint">{t("send recaps")} {service === 'notion' ? 'as pages' : 'as issues'}</span></div>
+      <div className="section-title">{name} <span className="hint">{service === 'notion' ? t('send recaps as pages') : t('send recaps as issues')}</span></div>
       {has ? (
         <div className="controls">
           <span className="grow">✓ {service === 'notion' ? t('Token saved (encrypted)') : t('API key saved (encrypted)')}</span>
-          <button className="ghost" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test'}</button>
+          <button className="ghost" disabled={busy} onClick={test}>{busy ? t('Testing…') : t('Test')}</button>
           <button className="ghost" onClick={remove}>{t("Remove")}</button>
         </div>
       ) : (
@@ -246,10 +257,10 @@ function TokenSettings({ service }: { service: 'notion' | 'linear' }) {
       {msg.error && <div className="error">{msg.error}</div>}
       {msg.ok && <div className="ok">{msg.ok}</div>}
       <div className="hint">
-        Only used when you press Send to {name} on a recap (or Test here).{' '}
-        <button className="link" onClick={() => setHelp((v) => !v)}>{help ? 'Hide' : `Where do I get a ${service === 'notion' ? 'token' : 'key'}?`}</button>
+        {t('Only used when you press Send to {service} on a recap (or Test here).', { service: name })}{' '}
+        <button className="link" onClick={() => setHelp((v) => !v)}>{help ? t('Hide') : service === 'notion' ? t('Where do I get a token?') : t('Where do I get a key?')}</button>
       </div>
-      {help && <div className="hint help">{TOKEN_HELP[service]}</div>}
+      {help && <div className="hint help">{tokenHelp(service)}</div>}
     </section>
   )
 }

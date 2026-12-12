@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // The saved scripts library, kept on this computer.
 
 export interface Script {
@@ -25,7 +26,7 @@ export function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 }
 
-export function titleOf(text: string, fallback = 'Untitled script'): string {
+export function titleOf(text: string, fallback = t('Untitled script')): string {
   const line = text.split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).find(Boolean)
   if (!line) return fallback
   return line.length > 40 ? line.slice(0, 40) + '…' : line
@@ -40,5 +41,5 @@ export async function readScriptFile(file: File): Promise<string> {
     return value.replace(/\n{3,}/g, '\n\n').trim()
   }
   if (name.endsWith('.txt') || name.endsWith('.md') || file.type.startsWith('text/')) return (await file.text()).trim()
-  throw new Error('PrompterBar can open .txt, .md and .docx files')
+  throw new Error(t('PrompterBar can open .txt, .md and .docx files'))
 }

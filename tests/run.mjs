@@ -13,7 +13,7 @@ const only = process.argv[2]
 let failed = 0
 for (const f of readdirSync(here).filter((x) => x.endsWith('.test.ts') && (!only || x.includes(only)))) {
   const file = join(out, f.replace(/\.ts$/, '.mjs'))
-  await build({ entryPoints: [join(here, f)], outfile: file, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', external: ['electron', 'koffi', 'qrcode'] })
+  await build({ entryPoints: [join(here, f)], outfile: file, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', external: ['electron', 'koffi', 'qrcode', 'typescript'] })
   console.log(`\n# ${f}`)
   const mod = await import(pathToFileURL(file).href)
   failed += await mod.default()

@@ -32,7 +32,7 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
     setBusy(false)
     if (res.error) return setError(res.error)
     setTargets(res.ok ?? [])
-    if (!res.ok?.length) setError('Nothing found. In Notion, open the page or database → ••• → Connections → add your integration, then search again.')
+    if (!res.ok?.length) setError(t('Nothing found. In Notion, open the page or database → ••• → Connections → add your integration, then search again.'))
   }
   const loadTeams = async () => {
     setBusy(true)
@@ -50,11 +50,11 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
     const ex = toExport(r, await people())
     if (service === 'notion') {
       const res = await window.bar.integrations.sendNotion(ex, st.notionTranscript)
-      if (res.error) setError(res.error)
-      else setDone([{ url: res.ok!.url, label: 'Open the page in Notion' }])
+      if (res.error) setError(t(res.error))
+      else setDone([{ url: res.ok!.url, label: t('Open the page in Notion') }])
     } else {
       const res = await window.bar.integrations.sendLinear(ex, st.linearMode)
-      if (res.error) setError(res.error)
+      if (res.error) setError(t(res.error))
       else setDone(res.ok!.issues.map((i) => ({ url: i.url, label: `${i.id} ${i.title}` })))
     }
     setBusy(false)
@@ -64,13 +64,13 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
   return (
     <div className="panel send-panel">
       <div className="controls">
-        <b>{t("Send to")} {name}</b>
+        <b>{t('Send to {service}', { service: name })}</b>
         <div className="spacer" />
         <button className="icon" title={t("Close")} onClick={onClose}>✕</button>
       </div>
       {!connected ? (
         <div className="controls">
-          <span className="hint grow">{t("Add your")} {name} {service === 'notion' ? t('token') : t('API key')} {t('first. It stays on this computer, encrypted.')}</span>
+          <span className="hint grow">{service === 'notion' ? t('Add your Notion token first. It stays on this computer, encrypted.') : t('Add your Linear API key first. It stays on this computer, encrypted.')}</span>
           <button className="ghost" onClick={onOpenSettings}>{t("Open settings")}</button>
         </div>
       ) : service === 'notion' ? (
@@ -80,7 +80,7 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
               {t('Into:')} {st.notionTarget ? <b>{st.notionTarget.title}</b> : <span className="hint">{t("not chosen yet")}</span>}
               {st.notionTarget && <span className="hint"> ({st.notionTarget.type === 'database' ? t('database: a new row') : t('page: a new sub-page')})</span>}
             </span>
-            <button className="ghost" onClick={() => { setPicking((v) => !v); if (!picking && !targets.length) search() }}>{st.notionTarget ? 'Change…' : 'Choose…'}</button>
+            <button className="ghost" onClick={() => { setPicking((v) => !v); if (!picking && !targets.length) search() }}>{st.notionTarget ? t('Change…') : t('Choose…')}</button>
           </div>
           {picking && (
             <div className="picker-list">
@@ -89,9 +89,9 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
                 <button className="ghost" disabled={busy} onClick={search}>{t("Search")}</button>
               </div>
               <div className="items short">
-                {targets.map((t) => (
-                  <div key={t.id} className="item" dir="auto" onClick={() => { save({ notionTarget: t }); setPicking(false) }}>
-                    {t.type === 'database' ? '▦' : '📄'} {t.title}
+                {targets.map((x) => (
+                  <div key={x.id} className="item" dir="auto" onClick={() => { save({ notionTarget: x }); setPicking(false) }}>
+                    {x.type === 'database' ? '▦' : '📄'} {x.title}
                   </div>
                 ))}
               </div>
@@ -108,18 +108,18 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
           <div className="controls">
             <label className="grow">
               {t("Team")}
-              <select className="grow" value={st.linearTeam?.id ?? ''} onFocus={() => !teams.length && loadTeams()} onChange={(e) => { const t = teams.find((x) => x.id === e.target.value); if (t) save({ linearTeam: t }) }}>
+              <select className="grow" value={st.linearTeam?.id ?? ''} onFocus={() => !teams.length && loadTeams()} onChange={(e) => { const team = teams.find((x) => x.id === e.target.value); if (team) save({ linearTeam: team }) }}>
                 {!st.linearTeam && <option value="">{t("Choose a team…")}</option>}
-                {st.linearTeam && !teams.some((t) => t.id === st.linearTeam!.id) && <option value={st.linearTeam.id}>{st.linearTeam.name}</option>}
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.key})</option>
+                {st.linearTeam && !teams.some((x) => x.id === st.linearTeam!.id) && <option value={st.linearTeam.id}>{st.linearTeam.name}</option>}
+                {teams.map((x) => (
+                  <option key={x.id} value={x.id}>{x.name} ({x.key})</option>
                 ))}
               </select>
             </label>
             {!teams.length && <button className="ghost" disabled={busy} onClick={loadTeams}>{t("Load teams")}</button>}
           </div>
           <div className="controls">
-            <label className="check"><input type="radio" checked={st.linearMode === 'each'} onChange={() => save({ linearMode: 'each' })} /> {t("One issue per action item (")}{items})</label>
+            <label className="check"><input type="radio" checked={st.linearMode === 'each'} onChange={() => save({ linearMode: 'each' })} /> {t('One issue per action item ({n})', { n: items })}</label>
             <label className="check"><input type="radio" checked={st.linearMode === 'one'} onChange={() => save({ linearMode: 'one' })} /> {t("One issue with a checklist")}</label>
           </div>
           {!r.summary && <div className="hint warn">{t("Summarize the call first: the action items come from the summary.")}</div>}
@@ -127,8 +127,8 @@ export default function SendPanel({ r, service, onClose, onOpenSettings }: { r: 
       )}
       {connected && (
         <div className="controls">
-          <button className="primary" disabled={busy || (service === 'notion' ? !st.notionTarget : !st.linearTeam)} onClick={send}>{busy ? 'Working…' : `Send to ${name}`}</button>
-          <span className="hint">{t("Sends this recap to")} {name} now, using your own {service === 'notion' ? 'token' : 'key'}.</span>
+          <button className="primary" disabled={busy || (service === 'notion' ? !st.notionTarget : !st.linearTeam)} onClick={send}>{busy ? t('Working…') : t('Send to {service}', { service: name })}</button>
+          <span className="hint">{service === 'notion' ? t('Sends this recap to Notion now, using your own token.') : t('Sends this recap to Linear now, using your own key.')}</span>
         </div>
       )}
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}

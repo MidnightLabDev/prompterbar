@@ -13,7 +13,8 @@ export interface AiJob {
   tone?: string
   minutes?: number
   language?: string
-  dialect?: string
+  variant?: string
+  other?: string
 }
 
 export interface Segment {
@@ -178,6 +179,8 @@ export interface RecapProgress {
   stage: 'engine' | 'model' | 'transcribe' | 'fallback' | 'segment' | 'speakers'
   pct?: number
   label?: string
+  key?: string // the English text with {placeholders}, for translating
+  vars?: Record<string, string | number>
   segment?: Segment
 }
 

@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { Recap, Segment } from './env'
 import { load } from './settings'
@@ -18,14 +19,21 @@ const doneListeners = new Set<(r: Recap) => void>()
 const emit = () => listeners.forEach((l) => l())
 let hooked = false
 
+// Words inside progress messages (like "graphics card") are translated too.
+const translateVars = (v?: Record<string, string | number>) => (v ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' ? t(x) : x])) : undefined)
+
 function hook(): void {
   if (hooked || !window.bar?.recaps) return
   hooked = true
   window.bar.recaps.onProgress((m) => {
     if (!job || m.id !== job.id) return
     if (m.stage === 'segment' && m.segment) job = { ...job, live: [...job.live, m.segment] }
-    else if (m.stage === 'speakers') job = { ...job, pct: m.pct ?? job.pct, label: m.label ?? job.label }
-    else job = { ...job, pct: m.pct ?? job.pct, label: m.label ?? job.label, live: m.stage === 'fallback' ? [] : job.live }
+    else {
+      // Main sends the English text plus a key and values, so it can be shown in the app's language.
+      const label = m.key ? t(m.key, translateVars(m.vars)) : m.label ? t(m.label) : job.label
+      if (m.stage === 'speakers') job = { ...job, pct: m.pct ?? job.pct, label }
+      else job = { ...job, pct: m.pct ?? job.pct, label, live: m.stage === 'fallback' ? [] : job.live }
+    }
     emit()
   })
 }
@@ -51,7 +59,7 @@ export function onTranscribed(cb: (r: Recap) => void): () => void {
 export async function transcribe(id: string, model: string, language: string): Promise<void> {
   hook()
   if (job) return
-  job = { id, pct: 0, label: 'Getting the speech engine ready…', live: [] }
+  job = { id, pct: 0, label: t('Getting the speech engine ready…'), live: [] }
   lastError = null
   emit()
   try {
@@ -82,7 +90,7 @@ export async function findSpeakers(id: string): Promise<void> {
   hook()
   if (job) return
   const r = await window.bar.recaps.get(id)
-  job = { id, pct: 0, label: 'Getting the voice model ready…', live: r?.segments ?? [] }
+  job = { id, pct: 0, label: t('Getting the voice model ready…'), live: r?.segments ?? [] }
   lastError = null
   emit()
   try {

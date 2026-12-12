@@ -150,6 +150,8 @@ async function info() {
 
 let job: { id: string; ctl: AbortController } | null = null
 
+const fill = (key: string, vars: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_m, k) => String(vars[k] ?? ''))
+
 async function transcribe(id: string, opts: { model?: string; language?: string }, send: (m: any) => void): Promise<Recap> {
   if (job) throw new Error('Another recording is being transcribed. Wait for it to finish.')
   const r = read(id)
@@ -161,7 +163,8 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
   const ctl = new AbortController()
   job = { id, ctl }
   const fetchFn = net.fetch.bind(net) as any
-  const progress = (stage: string, pct: number, label: string) => send({ id, stage, pct, label })
+  // key + vars let the window show the message in the app's language; label is the English text.
+  const progress = (stage: string, pct: number, key: string, vars: Record<string, string | number> = {}) => send({ id, stage, pct, label: fill(key, vars), key, vars })
   const model = modelById(opts.model || (fastVariant(variant) ? 'large-v3-turbo' : 'small'))
   r.status = 'transcribing'
   delete r.error
@@ -170,10 +173,10 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
     const getEngine = async (v: Variant) => {
       if (v === 'mac') return macCli()
       const e = ENGINES[v]
-      return ensureEngine(whisperDir(), v, (p) => progress('engine', p, `Downloading the speech engine for your ${e.label} (${mb(e.mb * 1e6)})… ${p}%`), fetchFn, ctl.signal)
+      return ensureEngine(whisperDir(), v, (p) => progress('engine', p, 'Downloading the speech engine for your {device} ({size})… {pct}%', { device: e.label, size: mb(e.mb * 1e6), pct: p }), fetchFn, ctl.signal)
     }
     let cli = await getEngine(variant)
-    const modelFile = await ensureModel(whisperDir(), model.id, (p) => progress('model', p, `Downloading the ${model.label} speech model (${mb(model.bytes)})… ${p}%`), fetchFn, ctl.signal)
+    const modelFile = await ensureModel(whisperDir(), model.id, (p) => progress('model', p, 'Downloading the {name} speech model ({size})… {pct}%', { name: model.label, size: mb(model.bytes), pct: p }), fetchFn, ctl.signal)
     let vad: string | undefined
     try {
       vad = await ensureVad(whisperDir(), fetchFn, ctl.signal)
@@ -183,7 +186,7 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
     const { channels, seconds } = wavInfo(wav)
     const outBase = join(dirOf(id), 'whisper')
     const attempt = (c: string) => {
-      progress('transcribe', 0, 'Transcribing on this computer… 0%')
+      progress('transcribe', 0, 'Transcribing on this computer… {pct}%', { pct: 0 })
       return runWhisper({
         cli: c,
         cwd: root(),
@@ -194,7 +197,7 @@ async function transcribe(id: string, opts: { model?: string; language?: string 
         language: opts.language || 'auto',
         stereo: channels === 2,
         signal: ctl.signal,
-        onProgress: (p) => progress('transcribe', p, `Transcribing on this computer… ${p}%`),
+        onProgress: (p) => progress('transcribe', p, 'Transcribing on this computer… {pct}%', { pct: p }),
         onSegment: (seg) => send({ id, stage: 'segment', segment: seg })
       })
     }

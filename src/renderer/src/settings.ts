@@ -1,3 +1,6 @@
+import type { UiLang } from './i18n'
+import type { LangChoice } from '../../shared/languages'
+
 export type ScrollMode = 'manual' | 'talk' | 'voice'
 export type Theme = 'dark' | 'light' | 'contrast'
 
@@ -16,7 +19,7 @@ export interface Settings {
   countdown: number // seconds before scrolling starts (0 = off)
   theme: Theme
   recapModel: string // '' = best for this computer
-  recapLang: string // 'auto' | 'en' | 'ar'
+  recapLang: string // language spoken on calls, for transcription: 'auto' or a Whisper code
   recapCallAudio: boolean // also record the sound of the call (Windows)
   pinnedPerson: string // person whose open items show on the prompter ('' = none)
   showPinned: boolean // show them while prompting
@@ -28,7 +31,10 @@ export interface Settings {
   studioDisplay: number // 0 = the normal bar; otherwise the screen to fill while prompting
   studioFontSize: number // px, text size when filling a screen
   useClicker: boolean // Page Up / Page Down from clickers and foot pedals while prompting; off by default so slides keep those keys
-  uiLang: 'auto' | 'en' | 'ar' // app menus language
+  uiLang: UiLang // app menus language
+  aiWrite: LangChoice // last language picked for Write and Rewrite ('same' = as the input)
+  aiTranslate: LangChoice // last language picked to translate into
+  summaryLang: string // recaps, briefs and talking points: 'auto' (the call's language) or a Whisper code
 }
 
 const KEY = 'prompterbar.settings.v3'
@@ -61,7 +67,10 @@ export const defaults: Settings = {
   studioDisplay: 0,
   studioFontSize: 64,
   useClicker: false,
-  uiLang: 'auto'
+  uiLang: 'auto',
+  aiWrite: { lang: 'same' },
+  aiTranslate: { lang: 'en' },
+  summaryLang: 'auto'
 }
 
 export function load(): Settings {
@@ -81,4 +90,10 @@ export function load(): Settings {
 
 export function save(s: Settings): void {
   localStorage.setItem(KEY, JSON.stringify(s))
+}
+
+/** The language picked for recaps, briefs and talking points, or '' to use the call's own language. */
+export function summaryLang(): string {
+  const v = load().summaryLang
+  return v && v !== 'auto' ? v : ''
 }

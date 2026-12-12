@@ -44,7 +44,7 @@ export default function RecapPeople({ recapId, version, onOpenPerson }: { recapI
       <span className="hint">{t("People on this call:")}</span>
       {state.linked.map((p) => (
         <span key={p.id} className="chip">
-          <button className="chip-name" dir="auto" title={`Open ${p.name}'s page`} onClick={() => onOpenPerson(p.id)}>{p.name}</button>
+          <button className="chip-name" dir="auto" title={t("Open {name}'s page", { name: p.name })} onClick={() => onOpenPerson(p.id)}>{p.name}</button>
           <button className="chip-x" title={t("Not on this call")} onClick={() => setIds(ids.filter((x) => x !== p.id))}>✕</button>
         </span>
       ))}
@@ -75,14 +75,14 @@ export default function RecapPeople({ recapId, version, onOpenPerson }: { recapI
             ))}
             {q.trim() && !all.some((p) => p.name.toLowerCase() === ql) && (
               <button className="new" dir="auto" onMouseDown={(e) => e.preventDefault()} onClick={quickAdd}>
-                ＋ New person “{q.trim()}”
+                {t('＋ New person “{name}”', { name: q.trim() })}
               </button>
             )}
           </div>
         )}
       </span>
       {state.suggestions.map((s) => (
-        <span key={s.id} className="chip suggest" title={s.count >= 1000 ? t('On the calendar invite for this call. Click ✓ if they were on it.') : `Mentioned ${s.count}× as “${s.as}”. Click ✓ if they were on this call.`}>
+        <span key={s.id} className="chip suggest" title={s.count >= 1000 ? t('On the calendar invite for this call. Click ✓ if they were on it.') : t('Mentioned {n}× as “{as}”. Click ✓ if they were on this call.', { n: s.count, as: s.as })}>
           <span dir="auto">{s.name}?</span>
           <button className="chip-ok" title={t("Yes, add to this call")} onClick={() => add(s.id)}>✓</button>
           <button className="chip-x" title={t("No, they weren't on this call")} onClick={() => window.bar.people.dismiss(recapId, s.id).then(load)}>✕</button>

@@ -1,3 +1,4 @@
+import { locale, t } from './i18n'
 import type { Recap, RecapExport } from './env'
 import { clock } from './recorder'
 
@@ -14,20 +15,21 @@ export function who(r: Recap, i: number, ai = false): string {
   const n = sp ? sp.labels[i] : -1
   const e = n >= 0 ? sp!.list.find((x) => x.n === n) : undefined
   if (e) {
-    if (e.you) return ar ? 'أنت' : 'You'
+    if (e.you) return ar ? 'أنت' : ai ? 'You' : t('You')
     if (e.name) return e.name
     // Number speakers only when there is more than one voice to tell apart (or the file has one channel).
-    if (sp!.list.length > 1 || sp!.scope === 'all') return ar ? `المتحدث ${n + 1}` : `Speaker ${n + 1}`
+    if (sp!.list.length > 1 || sp!.scope === 'all') return ar ? `المتحدث ${n + 1}` : ai ? `Speaker ${n + 1}` : t('Speaker {n}', { n: n + 1 })
   }
   if (!s.speaker) return ''
   if (ar) return s.speaker === 'you' ? 'أنت' : 'هم'
-  return s.speaker === 'you' ? 'You' : 'Them'
+  if (ai) return s.speaker === 'you' ? 'You' : 'Them'
+  return s.speaker === 'you' ? t('You') : t('Them')
 }
 
 export function dateLine(r: Recap): string {
   const d = new Date(r.created)
-  const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const date = d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  const time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
   return `${date}, ${time} · ${clock(r.duration)}`
 }
 
@@ -50,17 +52,17 @@ function lines(r: Recap, md: boolean): string[] {
 export function toMarkdown(r: Recap): string {
   const out = [`# ${r.title}`, '', `_${dateLine(r)}_`, '']
   if (r.summary?.trim()) out.push(r.summary.trim(), '')
-  if (r.notes?.trim()) out.push('## Notes', '', r.notes.trim(), '')
-  if (r.segments?.length) out.push('## Transcript', '', lines(r, true).join('\n\n'), '')
+  if (r.notes?.trim()) out.push(`## ${t('Notes')}`, '', r.notes.trim(), '')
+  if (r.segments?.length) out.push(`## ${t('Transcript')}`, '', lines(r, true).join('\n\n'), '')
   return out.join('\n')
 }
 
 export function toText(r: Recap): string {
-  const plain = (t: string) => t.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/^- \[ \] /gm, '☐ ').replace(/^- /gm, '• ')
+  const plain = (x: string) => x.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').replace(/^- \[ \] /gm, '☐ ').replace(/^- /gm, '• ')
   const out = [r.title, dateLine(r), '']
   if (r.summary?.trim()) out.push(plain(r.summary.trim()), '')
-  if (r.notes?.trim()) out.push('NOTES', r.notes.trim(), '')
-  if (r.segments?.length) out.push('TRANSCRIPT', lines(r, false).join('\n'), '')
+  if (r.notes?.trim()) out.push(t('Notes').toUpperCase(), r.notes.trim(), '')
+  if (r.segments?.length) out.push(t('Transcript').toUpperCase(), lines(r, false).join('\n'), '')
   return out.join('\n')
 }
 
@@ -107,8 +109,8 @@ h1 { font-size: 20pt; margin: 0 0 4px; } h2 { font-size: 14pt; margin: 18px 0 6p
 </style></head><body>
 <h1 dir="auto">${esc(r.title)}</h1><div class="meta">${esc(dateLine(r))}</div>
 ${r.summary?.trim() ? mdToHtml(r.summary) : ''}
-${r.notes?.trim() ? `<h2>Notes</h2><div class="notes" dir="auto">${esc(r.notes)}</div>` : ''}
-${segs ? `<h2>Transcript</h2>${segs}` : ''}
+${r.notes?.trim() ? `<h2>${esc(t('Notes'))}</h2><div class="notes" dir="auto">${esc(r.notes)}</div>` : ''}
+${segs ? `<h2>${esc(t('Transcript'))}</h2>${segs}` : ''}
 </body></html>`
 }
 
