@@ -10,6 +10,11 @@ A free, open-source teleprompter bar that sits right under your webcam, so you c
   <img src="docs/screenshots/editor.png" width="49%" alt="Script editor with English and Arabic, Voice mode" />
   <img src="docs/screenshots/ai.png" width="49%" alt="AI scripts: translate into Gulf Arabic" />
 </p>
+<p align="center">
+  <img src="docs/screenshots/studio.png" width="32%" alt="Studio mode on a second screen with a note from the phone" />
+  <img src="docs/screenshots/remote.png" width="32%" alt="Phone remote QR code" />
+  <img src="docs/screenshots/arabic.png" width="32%" alt="The app in Arabic" />
+</p>
 
 ## Before you start
 
